@@ -1,0 +1,1165 @@
+{
+  "generatedUtc": "2026-12-24 17:42Z",
+  "models": {
+    "HRRR": {
+      "runUtc": "2026-12-24 16Z",
+      "runShort": "16Z",
+      "ingested": true,
+      "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
+      "corridors": {
+        "NORTHERN_MT_FRONT": {
+          "0": {
+            "uPerp": 44,
+            "deltaP": 9.1,
+            "n2Ridge": 2.9,
+            "minRi": 0.42,
+            "jetSpeed": 112,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 48,
+            "deltaP": 9.8,
+            "n2Ridge": 2.9,
+            "minRi": 0.42,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 51,
+            "deltaP": 10.5,
+            "n2Ridge": 3.0,
+            "minRi": 0.41,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 48,
+            "deltaP": 10.0,
+            "n2Ridge": 2.9,
+            "minRi": 0.41,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 40,
+            "deltaP": 8.2,
+            "n2Ridge": 2.9,
+            "minRi": 0.43,
+            "jetSpeed": 111,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 32,
+            "deltaP": 6.6,
+            "n2Ridge": 2.8,
+            "minRi": 0.44,
+            "jetSpeed": 109,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "CENTRAL_MT_DIVIDE": {
+          "0": {
+            "uPerp": 36,
+            "deltaP": 10.0,
+            "n2Ridge": 2.2,
+            "minRi": 0.58,
+            "jetSpeed": 98,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 39,
+            "deltaP": 10.8,
+            "n2Ridge": 2.2,
+            "minRi": 0.57,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 41,
+            "deltaP": 11.5,
+            "n2Ridge": 2.2,
+            "minRi": 0.57,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 40,
+            "deltaP": 11.0,
+            "n2Ridge": 2.2,
+            "minRi": 0.57,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 32,
+            "deltaP": 9.0,
+            "n2Ridge": 2.2,
+            "minRi": 0.59,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 26,
+            "deltaP": 7.2,
+            "n2Ridge": 2.1,
+            "minRi": 0.61,
+            "jetSpeed": 96,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "SOUTHWEST_MT": {
+          "0": {
+            "uPerp": 31,
+            "deltaP": 1.0,
+            "n2Ridge": 1.9,
+            "minRi": 0.65,
+            "jetSpeed": 88,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 33,
+            "deltaP": 1.1,
+            "n2Ridge": 1.9,
+            "minRi": 0.64,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 36,
+            "deltaP": 1.1,
+            "n2Ridge": 1.9,
+            "minRi": 0.64,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 34,
+            "deltaP": 1.1,
+            "n2Ridge": 1.9,
+            "minRi": 0.64,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 28,
+            "deltaP": 0.9,
+            "n2Ridge": 1.9,
+            "minRi": 0.66,
+            "jetSpeed": 87,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 22,
+            "deltaP": 0.7,
+            "n2Ridge": 1.8,
+            "minRi": 0.68,
+            "jetSpeed": 86,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "WESTERN_WY": {
+          "0": {
+            "uPerp": 41,
+            "deltaP": 0.8,
+            "n2Ridge": 2.6,
+            "minRi": 0.36,
+            "jetSpeed": 118,
+            "hasSeverePirep": true,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 44,
+            "deltaP": 0.9,
+            "n2Ridge": 2.6,
+            "minRi": 0.36,
+            "jetSpeed": 119,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 47,
+            "deltaP": 0.9,
+            "n2Ridge": 2.7,
+            "minRi": 0.35,
+            "jetSpeed": 119,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 45,
+            "deltaP": 0.9,
+            "n2Ridge": 2.6,
+            "minRi": 0.35,
+            "jetSpeed": 119,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 37,
+            "deltaP": 0.7,
+            "n2Ridge": 2.6,
+            "minRi": 0.37,
+            "jetSpeed": 117,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 30,
+            "deltaP": 0.6,
+            "n2Ridge": 2.5,
+            "minRi": 0.38,
+            "jetSpeed": 115,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        }
+      }
+    },
+    "RAP": {
+      "runUtc": "2026-12-24 16Z",
+      "runShort": "16Z",
+      "ingested": true,
+      "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
+      "corridors": {
+        "NORTHERN_MT_FRONT": {
+          "0": {
+            "uPerp": 40,
+            "deltaP": 8.0,
+            "n2Ridge": 2.8,
+            "minRi": 0.46,
+            "jetSpeed": 110,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 44,
+            "deltaP": 8.6,
+            "n2Ridge": 2.8,
+            "minRi": 0.46,
+            "jetSpeed": 110,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 47,
+            "deltaP": 9.2,
+            "n2Ridge": 2.8,
+            "minRi": 0.45,
+            "jetSpeed": 111,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 45,
+            "deltaP": 8.8,
+            "n2Ridge": 2.8,
+            "minRi": 0.46,
+            "jetSpeed": 111,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 36,
+            "deltaP": 7.2,
+            "n2Ridge": 2.7,
+            "minRi": 0.47,
+            "jetSpeed": 109,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 29,
+            "deltaP": 5.8,
+            "n2Ridge": 2.6,
+            "minRi": 0.48,
+            "jetSpeed": 107,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "CENTRAL_MT_DIVIDE": {
+          "0": {
+            "uPerp": 33,
+            "deltaP": 8.8,
+            "n2Ridge": 2.1,
+            "minRi": 0.64,
+            "jetSpeed": 96,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 36,
+            "deltaP": 9.5,
+            "n2Ridge": 2.1,
+            "minRi": 0.63,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 38,
+            "deltaP": 10.1,
+            "n2Ridge": 2.1,
+            "minRi": 0.62,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 36,
+            "deltaP": 9.7,
+            "n2Ridge": 2.1,
+            "minRi": 0.63,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 30,
+            "deltaP": 7.9,
+            "n2Ridge": 2.1,
+            "minRi": 0.65,
+            "jetSpeed": 95,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 24,
+            "deltaP": 6.3,
+            "n2Ridge": 2.0,
+            "minRi": 0.67,
+            "jetSpeed": 94,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "SOUTHWEST_MT": {
+          "0": {
+            "uPerp": 29,
+            "deltaP": 0.9,
+            "n2Ridge": 1.8,
+            "minRi": 0.72,
+            "jetSpeed": 86,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 31,
+            "deltaP": 1.0,
+            "n2Ridge": 1.8,
+            "minRi": 0.71,
+            "jetSpeed": 87,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 33,
+            "deltaP": 1.0,
+            "n2Ridge": 1.8,
+            "minRi": 0.7,
+            "jetSpeed": 87,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 31,
+            "deltaP": 1.0,
+            "n2Ridge": 1.8,
+            "minRi": 0.7,
+            "jetSpeed": 87,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 26,
+            "deltaP": 0.8,
+            "n2Ridge": 1.8,
+            "minRi": 0.73,
+            "jetSpeed": 86,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 21,
+            "deltaP": 0.6,
+            "n2Ridge": 1.7,
+            "minRi": 0.75,
+            "jetSpeed": 84,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "WESTERN_WY": {
+          "0": {
+            "uPerp": 38,
+            "deltaP": 0.7,
+            "n2Ridge": 2.5,
+            "minRi": 0.4,
+            "jetSpeed": 116,
+            "hasSeverePirep": true,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 41,
+            "deltaP": 0.8,
+            "n2Ridge": 2.5,
+            "minRi": 0.39,
+            "jetSpeed": 116,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 43,
+            "deltaP": 0.8,
+            "n2Ridge": 2.5,
+            "minRi": 0.39,
+            "jetSpeed": 117,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 41,
+            "deltaP": 0.8,
+            "n2Ridge": 2.5,
+            "minRi": 0.39,
+            "jetSpeed": 117,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 34,
+            "deltaP": 0.6,
+            "n2Ridge": 2.4,
+            "minRi": 0.4,
+            "jetSpeed": 115,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 27,
+            "deltaP": 0.5,
+            "n2Ridge": 2.4,
+            "minRi": 0.41,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        }
+      }
+    },
+    "RRFS": {
+      "runUtc": "2026-12-24 15Z",
+      "runShort": "15Z",
+      "ingested": true,
+      "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
+      "corridors": {
+        "NORTHERN_MT_FRONT": {
+          "0": {
+            "uPerp": 46,
+            "deltaP": 9.6,
+            "n2Ridge": 3.0,
+            "minRi": 0.39,
+            "jetSpeed": 114,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 50,
+            "deltaP": 10.4,
+            "n2Ridge": 3.0,
+            "minRi": 0.39,
+            "jetSpeed": 115,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 53,
+            "deltaP": 11.1,
+            "n2Ridge": 3.1,
+            "minRi": 0.39,
+            "jetSpeed": 116,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 51,
+            "deltaP": 10.6,
+            "n2Ridge": 3.0,
+            "minRi": 0.39,
+            "jetSpeed": 115,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 42,
+            "deltaP": 8.7,
+            "n2Ridge": 2.9,
+            "minRi": 0.4,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 33,
+            "deltaP": 6.9,
+            "n2Ridge": 2.9,
+            "minRi": 0.41,
+            "jetSpeed": 112,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "CENTRAL_MT_DIVIDE": {
+          "0": {
+            "uPerp": 38,
+            "deltaP": 10.6,
+            "n2Ridge": 2.3,
+            "minRi": 0.55,
+            "jetSpeed": 100,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 41,
+            "deltaP": 11.4,
+            "n2Ridge": 2.3,
+            "minRi": 0.54,
+            "jetSpeed": 101,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 43,
+            "deltaP": 11.5,
+            "n2Ridge": 2.3,
+            "minRi": 0.53,
+            "jetSpeed": 101,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 42,
+            "deltaP": 11.5,
+            "n2Ridge": 2.3,
+            "minRi": 0.54,
+            "jetSpeed": 101,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 34,
+            "deltaP": 9.5,
+            "n2Ridge": 2.2,
+            "minRi": 0.55,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 27,
+            "deltaP": 7.6,
+            "n2Ridge": 2.2,
+            "minRi": 0.57,
+            "jetSpeed": 98,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "SOUTHWEST_MT": {
+          "0": {
+            "uPerp": 33,
+            "deltaP": 1.1,
+            "n2Ridge": 2.0,
+            "minRi": 0.61,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 35,
+            "deltaP": 1.1,
+            "n2Ridge": 2.0,
+            "minRi": 0.6,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 37,
+            "deltaP": 1.2,
+            "n2Ridge": 2.0,
+            "minRi": 0.6,
+            "jetSpeed": 91,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 36,
+            "deltaP": 1.2,
+            "n2Ridge": 2.0,
+            "minRi": 0.6,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 29,
+            "deltaP": 1.0,
+            "n2Ridge": 1.9,
+            "minRi": 0.62,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 23,
+            "deltaP": 0.8,
+            "n2Ridge": 1.9,
+            "minRi": 0.64,
+            "jetSpeed": 88,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "WESTERN_WY": {
+          "0": {
+            "uPerp": 43,
+            "deltaP": 0.8,
+            "n2Ridge": 2.7,
+            "minRi": 0.34,
+            "jetSpeed": 120,
+            "hasSeverePirep": true,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 46,
+            "deltaP": 0.9,
+            "n2Ridge": 2.7,
+            "minRi": 0.33,
+            "jetSpeed": 121,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 50,
+            "deltaP": 1.0,
+            "n2Ridge": 2.7,
+            "minRi": 0.33,
+            "jetSpeed": 122,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 47,
+            "deltaP": 0.9,
+            "n2Ridge": 2.7,
+            "minRi": 0.33,
+            "jetSpeed": 121,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 39,
+            "deltaP": 0.8,
+            "n2Ridge": 2.6,
+            "minRi": 0.34,
+            "jetSpeed": 119,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 31,
+            "deltaP": 0.6,
+            "n2Ridge": 2.6,
+            "minRi": 0.35,
+            "jetSpeed": 118,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        }
+      }
+    },
+    "GFS": {
+      "runUtc": "2026-12-24 12Z",
+      "runShort": "12Z",
+      "ingested": true,
+      "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
+      "corridors": {
+        "NORTHERN_MT_FRONT": {
+          "0": {
+            "uPerp": 39,
+            "deltaP": 7.5,
+            "n2Ridge": 2.6,
+            "minRi": 0.48,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 42,
+            "deltaP": 8.1,
+            "n2Ridge": 2.6,
+            "minRi": 0.48,
+            "jetSpeed": 114,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 45,
+            "deltaP": 8.6,
+            "n2Ridge": 2.7,
+            "minRi": 0.47,
+            "jetSpeed": 114,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 43,
+            "deltaP": 8.2,
+            "n2Ridge": 2.6,
+            "minRi": 0.48,
+            "jetSpeed": 114,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 35,
+            "deltaP": 6.7,
+            "n2Ridge": 2.6,
+            "minRi": 0.49,
+            "jetSpeed": 112,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 28,
+            "deltaP": 5.4,
+            "n2Ridge": 2.5,
+            "minRi": 0.5,
+            "jetSpeed": 111,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "CENTRAL_MT_DIVIDE": {
+          "0": {
+            "uPerp": 32,
+            "deltaP": 8.2,
+            "n2Ridge": 2.0,
+            "minRi": 0.67,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 34,
+            "deltaP": 8.9,
+            "n2Ridge": 2.0,
+            "minRi": 0.66,
+            "jetSpeed": 100,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 36,
+            "deltaP": 9.4,
+            "n2Ridge": 2.0,
+            "minRi": 0.65,
+            "jetSpeed": 100,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 35,
+            "deltaP": 9.0,
+            "n2Ridge": 2.0,
+            "minRi": 0.66,
+            "jetSpeed": 100,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 29,
+            "deltaP": 7.4,
+            "n2Ridge": 2.0,
+            "minRi": 0.68,
+            "jetSpeed": 98,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 23,
+            "deltaP": 5.9,
+            "n2Ridge": 1.9,
+            "minRi": 0.7,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "SOUTHWEST_MT": {
+          "0": {
+            "uPerp": 27,
+            "deltaP": 0.8,
+            "n2Ridge": 1.7,
+            "minRi": 0.75,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 29,
+            "deltaP": 0.9,
+            "n2Ridge": 1.7,
+            "minRi": 0.74,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 31,
+            "deltaP": 0.9,
+            "n2Ridge": 1.7,
+            "minRi": 0.73,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 30,
+            "deltaP": 0.9,
+            "n2Ridge": 1.7,
+            "minRi": 0.74,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 25,
+            "deltaP": 0.7,
+            "n2Ridge": 1.7,
+            "minRi": 0.76,
+            "jetSpeed": 88,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 20,
+            "deltaP": 0.6,
+            "n2Ridge": 1.6,
+            "minRi": 0.78,
+            "jetSpeed": 87,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "WESTERN_WY": {
+          "0": {
+            "uPerp": 36,
+            "deltaP": 0.7,
+            "n2Ridge": 2.3,
+            "minRi": 0.41,
+            "jetSpeed": 119,
+            "hasSeverePirep": true,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 39,
+            "deltaP": 0.7,
+            "n2Ridge": 2.4,
+            "minRi": 0.41,
+            "jetSpeed": 120,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 41,
+            "deltaP": 0.8,
+            "n2Ridge": 2.4,
+            "minRi": 0.4,
+            "jetSpeed": 121,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 40,
+            "deltaP": 0.7,
+            "n2Ridge": 2.4,
+            "minRi": 0.41,
+            "jetSpeed": 120,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 32,
+            "deltaP": 0.6,
+            "n2Ridge": 2.3,
+            "minRi": 0.42,
+            "jetSpeed": 118,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 26,
+            "deltaP": 0.5,
+            "n2Ridge": 2.2,
+            "minRi": 0.43,
+            "jetSpeed": 117,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        }
+      }
+    },
+    "ECMWF": {
+      "runUtc": "2026-12-24 00Z",
+      "runShort": "00Z",
+      "ingested": true,
+      "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
+      "corridors": {
+        "NORTHERN_MT_FRONT": {
+          "0": {
+            "uPerp": 41,
+            "deltaP": 8.2,
+            "n2Ridge": 2.8,
+            "minRi": 0.44,
+            "jetSpeed": 115,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 45,
+            "deltaP": 8.8,
+            "n2Ridge": 2.8,
+            "minRi": 0.43,
+            "jetSpeed": 116,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 48,
+            "deltaP": 9.4,
+            "n2Ridge": 2.8,
+            "minRi": 0.43,
+            "jetSpeed": 117,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 45,
+            "deltaP": 9.0,
+            "n2Ridge": 2.8,
+            "minRi": 0.43,
+            "jetSpeed": 116,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 37,
+            "deltaP": 7.4,
+            "n2Ridge": 2.7,
+            "minRi": 0.44,
+            "jetSpeed": 114,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 30,
+            "deltaP": 5.9,
+            "n2Ridge": 2.7,
+            "minRi": 0.46,
+            "jetSpeed": 113,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "CENTRAL_MT_DIVIDE": {
+          "0": {
+            "uPerp": 34,
+            "deltaP": 9.0,
+            "n2Ridge": 2.1,
+            "minRi": 0.6,
+            "jetSpeed": 101,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 37,
+            "deltaP": 9.7,
+            "n2Ridge": 2.1,
+            "minRi": 0.6,
+            "jetSpeed": 102,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 39,
+            "deltaP": 10.3,
+            "n2Ridge": 2.2,
+            "minRi": 0.59,
+            "jetSpeed": 102,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 37,
+            "deltaP": 9.9,
+            "n2Ridge": 2.1,
+            "minRi": 0.59,
+            "jetSpeed": 102,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 30,
+            "deltaP": 8.1,
+            "n2Ridge": 2.1,
+            "minRi": 0.61,
+            "jetSpeed": 100,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 24,
+            "deltaP": 6.5,
+            "n2Ridge": 2.0,
+            "minRi": 0.63,
+            "jetSpeed": 99,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "SOUTHWEST_MT": {
+          "0": {
+            "uPerp": 29,
+            "deltaP": 0.9,
+            "n2Ridge": 1.8,
+            "minRi": 0.68,
+            "jetSpeed": 91,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 31,
+            "deltaP": 1.0,
+            "n2Ridge": 1.8,
+            "minRi": 0.67,
+            "jetSpeed": 91,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 34,
+            "deltaP": 1.0,
+            "n2Ridge": 1.9,
+            "minRi": 0.66,
+            "jetSpeed": 92,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 32,
+            "deltaP": 1.0,
+            "n2Ridge": 1.9,
+            "minRi": 0.67,
+            "jetSpeed": 91,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 26,
+            "deltaP": 0.8,
+            "n2Ridge": 1.8,
+            "minRi": 0.69,
+            "jetSpeed": 90,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 21,
+            "deltaP": 0.6,
+            "n2Ridge": 1.7,
+            "minRi": 0.71,
+            "jetSpeed": 89,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        },
+        "WESTERN_WY": {
+          "0": {
+            "uPerp": 39,
+            "deltaP": 0.7,
+            "n2Ridge": 2.5,
+            "minRi": 0.37,
+            "jetSpeed": 122,
+            "hasSeverePirep": true,
+            "activeSigmet": false
+          },
+          "3": {
+            "uPerp": 42,
+            "deltaP": 0.8,
+            "n2Ridge": 2.5,
+            "minRi": 0.37,
+            "jetSpeed": 122,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "6": {
+            "uPerp": 44,
+            "deltaP": 0.8,
+            "n2Ridge": 2.6,
+            "minRi": 0.37,
+            "jetSpeed": 123,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 42,
+            "deltaP": 0.8,
+            "n2Ridge": 2.5,
+            "minRi": 0.37,
+            "jetSpeed": 123,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "18": {
+            "uPerp": 35,
+            "deltaP": 0.6,
+            "n2Ridge": 2.5,
+            "minRi": 0.38,
+            "jetSpeed": 121,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "24": {
+            "uPerp": 28,
+            "deltaP": 0.5,
+            "n2Ridge": 2.4,
+            "minRi": 0.39,
+            "jetSpeed": 119,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          }
+        }
+      }
+    }
+  }
+}
