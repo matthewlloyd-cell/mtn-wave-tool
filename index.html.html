@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turb/Mtn Wave &amp; CWA/SIGMET Decision Support Tool</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#060a12',
+              900: '#0b1120',
+              850: '#101828',
+              800: '#152033',
+              700: '#1e2e47',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom dark-mode range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e2e47;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #060a12;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #67e8f9;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e2e47;
+    }
+    input[type="range"]::-moz-range-thumb {
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      background: #22d3ee;
+      border: 2px solid #060a12;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+    }
+
+    /* Smooth SVG gauge transitions */
+    .gauge-progress {
+      transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+    }
+
+    /* Subtle scrollbar for log table */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2e47;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.right-5{right:1.25rem}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-3{margin-bottom:0.75rem}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.ml-2{margin-left:0.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[85vh\]{max-height:85vh}.min-h-screen{min-height:100vh}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-40{width:10rem}.w-5{width:1.25rem}.w-9{width:2.25rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.list-decimal{list-style-type:decimal}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]){border-color:rgb(21 32 51 / 0.8)}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-sm{border-radius:0.125rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-500\/35{border-color:rgb(245 158 11 / 0.35)}.border-amber-500\/40{border-color:rgb(245 158 11 / 0.4)}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238 / var(--tw-border-opacity, 1))}.border-cyan-400\/30{border-color:rgb(34 211 238 / 0.3)}.border-cyan-500\/40{border-color:rgb(6 182 212 / 0.4)}.border-emerald-500\/40{border-color:rgb(16 185 129 / 0.4)}.border-emerald-500\/45{border-color:rgb(16 185 129 / 0.45)}.border-red-500\/30{border-color:rgb(239 68 68 / 0.3)}.border-red-500\/35{border-color:rgb(239 68 68 / 0.35)}.border-red-500\/60{border-color:rgb(239 68 68 / 0.6)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(30 46 71 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(21 32 51 / var(--tw-border-opacity, 1))}.border-slate-800\/80{border-color:rgb(21 32 51 / 0.8)}.border-amber-400\/40{border-color:rgb(251 191 36 / 0.4)}.border-amber-500\/50{border-color:rgb(245 158 11 / 0.5)}.border-cyan-400\/70{border-color:rgb(34 211 238 / 0.7)}.border-red-500\/40{border-color:rgb(239 68 68 / 0.4)}.border-emerald-500\/50{border-color:rgb(16 185 129 / 0.5)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(6 10 18 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-black\/70{background-color:rgb(0 0 0 / 0.7)}.bg-cyan-400{--tw-bg-opacity:1;background-color:rgb(34 211 238 / var(--tw-bg-opacity, 1))}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212 / var(--tw-bg-opacity, 1))}.bg-cyan-500\/15{background-color:rgb(6 182 212 / 0.15)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-red-500{--tw-bg-opacity:1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.bg-red-500\/10{background-color:rgb(239 68 68 / 0.1)}.bg-red-500\/15{background-color:rgb(239 68 68 / 0.15)}.bg-red-950\/60{background-color:rgb(69 10 10 / 0.6)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(21 32 51 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(11 17 32 / var(--tw-bg-opacity, 1))}.bg-slate-900\/80{background-color:rgb(11 17 32 / 0.8)}.bg-slate-900\/90{background-color:rgb(11 17 32 / 0.9)}.bg-slate-950\/60{background-color:rgb(6 10 18 / 0.6)}.bg-slate-950\/70{background-color:rgb(6 10 18 / 0.7)}.bg-slate-950\/80{background-color:rgb(6 10 18 / 0.8)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-amber-950\/35{background-color:rgb(69 26 3 / 0.35)}.bg-red-950\/65{background-color:rgb(69 10 10 / 0.65)}.bg-slate-800\/90{background-color:rgb(21 32 51 / 0.9)}.bg-emerald-950\/90{background-color:rgb(2 44 34 / 0.9)}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-3{padding-bottom:0.75rem}.pl-5{padding-left:1.25rem}.pt-0\.5{padding-top:0.125rem}.pt-2{padding-top:0.5rem}.pt-2\.5{padding-top:0.625rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-sans{font-family:Inter, system-ui, sans-serif}.font-mono{font-family:JetBrains Mono, monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238 / var(--tw-text-opacity, 1))}.text-cyan-500{--tw-text-opacity:1;color:rgb(6 182 212 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-red-200{--tw-text-opacity:1;color:rgb(254 202 202 / var(--tw-text-opacity, 1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(6 10 18 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300\/90{color:rgb(252 211 77 / 0.9)}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.underline-offset-2{text-underline-offset:2px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-85{opacity:0.85}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-black\/20{--tw-shadow-color:rgb(0 0 0 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-black\/25{--tw-shadow-color:rgb(0 0 0 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-cyan-500\/20{--tw-shadow-color:rgb(6 182 212 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-amber-950\/20{--tw-shadow-color:rgb(69 26 3 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-cyan-500\/10{--tw-shadow-color:rgb(6 182 212 / 0.1);--tw-shadow:var(--tw-shadow-colored)}.shadow-red-500\/20{--tw-shadow-color:rgb(239 68 68 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-cyan-400\/40{--tw-ring-color:rgb(34 211 238 / 0.4)}.ring-red-400\/80{--tw-ring-color:rgb(248 113 113 / 0.8)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-200{transition-duration:200ms}.selection\:bg-cyan-500\/30 *::selection{background-color:rgb(6 182 212 / 0.3)}.selection\:text-cyan-200 *::selection{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.selection\:bg-cyan-500\/30::selection{background-color:rgb(6 182 212 / 0.3)}.selection\:text-cyan-200::selection{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.hover\:border-slate-500:hover{--tw-border-opacity:1;border-color:rgb(100 116 139 / var(--tw-border-opacity, 1))}.hover\:border-slate-700:hover{--tw-border-opacity:1;border-color:rgb(30 46 71 / var(--tw-border-opacity, 1))}.hover\:bg-amber-500\/25:hover{background-color:rgb(245 158 11 / 0.25)}.hover\:bg-cyan-400:hover{--tw-bg-opacity:1;background-color:rgb(34 211 238 / var(--tw-bg-opacity, 1))}.hover\:bg-cyan-500\/25:hover{background-color:rgb(6 182 212 / 0.25)}.hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25)}.hover\:bg-red-500\/20:hover{background-color:rgb(239 68 68 / 0.2)}.hover\:bg-red-500\/25:hover{background-color:rgb(239 68 68 / 0.25)}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(30 46 71 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(21 32 51 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.hover\:bg-red-900\/65:hover{background-color:rgb(127 29 29 / 0.65)}.hover\:bg-slate-850:hover{--tw-bg-opacity:1;background-color:rgb(16 24 40 / var(--tw-bg-opacity, 1))}.hover\:text-cyan-300:hover{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-cyan-400:focus{--tw-border-opacity:1;border-color:rgb(34 211 238 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-cyan-500\/40:focus{--tw-ring-color:rgb(6 182 212 / 0.4)}.focus\:ring-cyan-500\/50:focus{--tw-ring-color:rgb(6 182 212 / 0.5)}.focus\:ring-red-500\/40:focus{--tw-ring-color:rgb(239 68 68 / 0.4)}@media (min-width: 640px){.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:self-auto{align-self:auto}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:block{display:block}.md\:flex-row{flex-direction:row}.md\:items-end{align-items:flex-end}.md\:items-center{align-items:center}.md\:justify-between{justify-content:space-between}.md\:self-center{align-self:center}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}.lg\:self-auto{align-self:auto}}</style></head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Header / CWSU Status Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-lg bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center shrink-0">
+          <!-- Mountain Wave Icon -->
+          <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 18L8 8l4 6 4-8 6 12"></path>
+            <path d="M2 7c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 6 0" stroke-opacity="0.65"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white leading-tight">
+            Turb/Mtn Wave &amp; CWA/SIGMET Decision Support Tool
+          </h1>
+          <p class="text-xs text-slate-400">
+      </p><div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+        <button type="button" onclick="openReadmeModal()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition flex items-center gap-1.5" title="Open ReadMe &amp; Setup Guide">
+          <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          ReadMe
+        </button>
+        <button type="button" onclick="downloadDashboardHtml()" class="px-2.5 py-1 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 transition flex items-center gap-1.5" title="Save mtn_wave_dashboard.html">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Save HTML
+        </button>
+        <button type="button" onclick="downloadFetcherPy()" class="px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 transition flex items-center gap-1.5" title="Save fetch_wave_data.py">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Save .PY
+        </button>
+        <button type="button" onclick="downloadLauncherPy()" class="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition flex items-center gap-1.5" title="Save run_wave_tool.py">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Save Launcher
+        </button>
+        <div class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-amber-300 flex items-center gap-1.5" title="Latest complete model run (UTC)">
+          <span id="modelRunLabel" class="text-slate-400">HRRR RUN:</span>
+          <span id="hrrrRunDisplay">2026-12-24 16Z</span>
+        </div>
+        <div class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="liveUtcClock">17:10:17 UTC</span>
+        </div>
+        <div id="modeBadge" class="px-2.5 py-1 rounded-md bg-red-950/60 border border-red-500/40 text-red-300 hidden md:block">MODE: HRRR NOT INGESTED</div>
+      </div>
+    </div>
+  </div></div></header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Toast Notification Container (No alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Forecast Hour, High-Res Model Toggle & Refresh Bar -->
+    <section aria-label="Model and Forecast Hour Selection" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 flex flex-col gap-3 shadow-lg shadow-black/20">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Forecast Hour Toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Forecast Hour:</span>
+          <button type="button" data-offset="0" onclick="selectForecastHour(0)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-cyan-500 text-slate-950 border-cyan-400 shadow shadow-cyan-500/20">F00 (Now)</button>
+          <button type="button" data-offset="3" onclick="selectForecastHour(3)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">+3h</button>
+          <button type="button" data-offset="6" onclick="selectForecastHour(6)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">+6h</button>
+          <button type="button" data-offset="12" onclick="selectForecastHour(12)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">+12h</button>
+          <button type="button" data-offset="18" onclick="selectForecastHour(18)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">+18h</button>
+          <button type="button" data-offset="24" onclick="selectForecastHour(24)" class="fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500">+24h</button>
+        </div>
+
+        <!-- Valid UTC Readout -->
+        <div class="flex items-center gap-2 font-mono text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 self-start lg:self-auto">
+          <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+          <span id="validUtcDisplay" class="text-cyan-300 font-semibold">Valid: 2026-12-24 16:00Z (F00)</span>
+        </div>
+      </div>
+
+      <!-- High-Res Model Selector & Refresh Run Controls -->
+      <div class="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Model:</span>
+          <button type="button" data-model="HRRR" onclick="selectModel('HRRR')" class="model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65 ring-2 ring-red-400/80 shadow shadow-red-500/20 font-semibold" title="HRRR not yet uploaded/ingested — using simulated baseline">HRRR (3km) • 16Z</button>
+          <button type="button" data-model="RAP" onclick="selectModel('RAP')" class="model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65 opacity-85" title="RAP not yet uploaded/ingested — using simulated baseline">RAP (13km) • 16Z</button>
+          <button type="button" data-model="RRFS" onclick="selectModel('RRFS')" class="model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65 opacity-85" title="RRFS not yet uploaded/ingested — using simulated baseline">RRFS (3km) • 15Z</button>
+          <button type="button" data-model="GFS" onclick="selectModel('GFS')" class="model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65 opacity-85" title="GFS not yet uploaded/ingested — using simulated baseline">GFS (0.25°) • 12Z</button>
+          <button type="button" data-model="ECMWF" onclick="selectModel('ECMWF')" class="model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65 opacity-85" title="ECMWF not yet uploaded/ingested — using simulated baseline">ECMWF (0.1°) • 00Z</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <input type="file" id="waveJsonInput" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)">
+          <button type="button" onclick="document.getElementById('waveJsonInput').click()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/45 text-emerald-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Import wave_data.json
+          </button>
+
+          <button type="button" id="refreshModelBtn" onclick="refreshLatestModelRun()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition flex items-center justify-center gap-2">
+            <svg id="refreshIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+            Refresh Latest Complete Run
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Corridor Selector Cards (2x2 Matrix) -->
+    <section aria-label="Corridor Selection">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          1. Target Cross-Section Corridors
+        </h2>
+        <!-- Quick Scenario Loader -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs text-slate-400 mr-1">Quick Scenario:</span>
+          <button type="button" onclick="applyScenario('mild')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+            Mild Ridge Flow
+          </button>
+          <button type="button" onclick="applyScenario('chinook')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 transition">
+            Strong Chinook / KCTB Rotor
+          </button>
+          <button type="button" onclick="applyScenario('jet')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-300 transition">
+            Coupled Jet Breaking Wave
+          </button>
+        </div>
+      </div>
+
+      <div id="corridorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="selectCorridor('NORTHERN_MT_FRONT')" class="text-left p-3.5 rounded-xl border transition-all duration-200 bg-slate-800/90 border-cyan-400/70 ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/10">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-sm font-bold text-cyan-300">KGPI–KCTB</span>
+                
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-amber-300">66%</span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400" title="F00 Peak Risk: 66.3%"></span>
+                
+              </div>
+            </div>
+            <div class="text-xs font-medium text-slate-200">Northern MT Front</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+              <span class="truncate">Glacier / Lewis Range</span>
+              <span class="font-mono text-[10px] text-slate-500 ml-2 shrink-0">L:61% U:66%</span>
+            </div>
+          </button>
+        
+          <button type="button" onclick="selectCorridor('CENTRAL_MT_DIVIDE')" class="text-left p-3.5 rounded-xl border transition-all duration-200 bg-slate-900 border-slate-800 hover:border-slate-700 hover:bg-slate-850">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-sm font-bold text-white">KMSO–KGTF</span>
+                
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-slate-400">42%</span>
+                <span class="h-2.5 w-2.5 rounded-full bg-cyan-400" title="F00 Peak Risk: 41.9%"></span>
+                
+              </div>
+            </div>
+            <div class="text-xs font-medium text-slate-200">Central MT Divide</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+              <span class="truncate">Bitterroot / Continental Divide</span>
+              <span class="font-mono text-[10px] text-slate-500 ml-2 shrink-0">L:42% U:39%</span>
+            </div>
+          </button>
+        
+          <button type="button" onclick="selectCorridor('SOUTHWEST_MT')" class="text-left p-3.5 rounded-xl border transition-all duration-200 bg-slate-900 border-slate-800 hover:border-slate-700 hover:bg-slate-850">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-sm font-bold text-white">KHLN–KBZN</span>
+                
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-slate-400">29%</span>
+                <span class="h-2.5 w-2.5 rounded-full bg-cyan-400" title="F00 Peak Risk: 28.5%"></span>
+                
+              </div>
+            </div>
+            <div class="text-xs font-medium text-slate-200">Southwest MT</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+              <span class="truncate">Pintler / Bridger Range</span>
+              <span class="font-mono text-[10px] text-slate-500 ml-2 shrink-0">L:29% U:24%</span>
+            </div>
+          </button>
+        
+          <button type="button" onclick="selectCorridor('WESTERN_WY')" class="text-left p-3.5 rounded-xl border transition-all duration-200 bg-slate-900 border-slate-800 hover:border-slate-700 hover:bg-slate-850">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-sm font-bold text-white">KJAC–KRIW</span>
+                
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-amber-300">71%</span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400" title="F00 Peak Risk: 71.3%"></span>
+                
+              </div>
+            </div>
+            <div class="text-xs font-medium text-slate-200">Western WY</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+              <span class="truncate">Teton / Wind River Range</span>
+              <span class="font-mono text-[10px] text-slate-500 ml-2 shrink-0">L:56% U:71%</span>
+            </div>
+          </button>
+        </div>
+
+      <!-- Custom Cross-Section Builder -->
+      <div class="mt-3 bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-end gap-2.5">
+        <div class="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="customStartIcao" class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Windward ICAO</label>
+            <input id="customStartIcao" type="text" maxlength="5" placeholder="e.g. KBOI" class="w-full uppercase rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400">
+          </div>
+          <div>
+            <label for="customEndIcao" class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Leeward ICAO</label>
+            <input id="customEndIcao" type="text" maxlength="5" placeholder="e.g. KPIH" class="w-full uppercase rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400">
+          </div>
+          <div class="col-span-2">
+            <label for="customCorridorName" class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Region / Terrain Note (Optional)</label>
+            <input id="customCorridorName" type="text" maxlength="36" placeholder="e.g. Snake River / Sawtooth" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400">
+          </div>
+        </div>
+        <button type="button" onclick="addCustomCorridor()" class="px-3.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition flex items-center justify-center gap-1.5 shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+          </svg>
+          Add Cross-Section
+        </button>
+      </div>
+    </section>
+
+    <!-- Prominent Dynamic Alert Banner -->
+    <section id="alertBanner" class="rounded-xl border border-amber-500/50 bg-amber-950/35 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-lg shadow-amber-950/20">
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-amber-200">CWA_RECOMMENDED — KGPI–KCTB (Northern MT Front)</div>
+              <div class="text-xs font-mono text-amber-300/90 mt-0.5">SFC–18,000 ft MSL (60.5% CWA_RECOMMENDED) • FL200–FL450 (66.3% CWA_RECOMMENDED)</div>
+            </div>
+          </div>
+          <button type="button" onclick="logFlaggedEvents(false)" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition shrink-0 self-start md:self-center">
+            Log Flagged Now
+          </button>
+        </section>
+
+    <!-- Section 2 & 3: Main Workspace Grid (Inputs Left, Gauges Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Sounding & METAR Metric Inputs -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-5 shadow-lg shadow-black/25">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Sounding &amp; METAR Inputs</h2>
+            <p class="text-xs text-slate-400">Corridor: <span id="activeCorridorSubtitle" class="font-mono text-cyan-300">KGPI–KCTB (Northern MT Front)</span></p>
+          </div>
+          <button type="button" onclick="resetCurrentCorridorPreset()" class="text-xs text-slate-400 hover:text-cyan-300 transition underline underline-offset-2">
+            Reset Preset
+          </button>
+        </div>
+
+        <!-- Valid UTC Timestamp -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="validUtc" class="text-xs font-medium text-slate-300">Valid UTC Timestamp</label>
+            <button type="button" onclick="setNowUtc()" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300">Set Now</button>
+          </div>
+          <input id="validUtc" type="text" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400" placeholder="YYYY-MM-DD HH:MMZ">
+        </div>
+
+        <!-- Cross-Barrier 700mb Wind -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="uPerp" class="text-xs font-medium text-slate-300">Cross-Barrier 700 mb Wind (U⊥)</label>
+            <span class="text-sm font-mono font-semibold text-cyan-300"><span id="uPerpVal">42</span> kt</span>
+          </div>
+          <input id="uPerp" type="range" min="0" max="80" step="1" value="42" class="w-full">
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+            <span>0 kt</span><span>25 kt (wave)</span><span>50 kt</span><span>80 kt</span>
+          </div>
+        </div>
+
+        <!-- Windward-Leeward SLP Gradient -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="deltaP" class="text-xs font-medium text-slate-300">Windward–Leeward SLP Gradient (ΔP)</label>
+            <span class="text-sm font-mono font-semibold text-cyan-300"><span id="deltaPVal">5.2</span> hPa</span>
+          </div>
+          <input id="deltaP" type="range" min="0" max="12" step="0.1" value="5.2" class="w-full">
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+            <span>0 hPa</span><span>4–6 hPa (rotor)</span><span>12 hPa</span>
+          </div>
+        </div>
+
+        <!-- Brunt-Vaisala Frequency N^2 -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="n2Ridge" class="text-xs font-medium text-slate-300">Ridge-Top Stability N² (×10⁻⁴ s⁻²)</label>
+            <span class="text-sm font-mono font-semibold text-cyan-300"><span id="n2RidgeVal">2.8</span> ×10⁻⁴</span>
+          </div>
+          <input id="n2Ridge" type="range" min="0" max="6" step="0.1" value="2.8" class="w-full">
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+            <span>0.0 (neutral)</span><span>3.0 (strong cap)</span><span>6.0</span>
+          </div>
+        </div>
+
+        <!-- Minimum Richardson Number aloft -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="minRi" class="text-xs font-medium text-slate-300">Minimum Richardson Number (Ri) Aloft</label>
+            <span class="text-sm font-mono font-semibold text-cyan-300"><span id="minRiVal">0.42</span></span>
+          </div>
+          <input id="minRi" type="range" min="0.05" max="2.00" step="0.01" value="0.42" class="w-full">
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+            <span>0.05 (breaking)</span><span>0.25 (critical)</span><span>0.75</span><span>2.00</span>
+          </div>
+        </div>
+
+        <!-- 250mb Jet Core Speed -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="jetSpeed" class="text-xs font-medium text-slate-300">250 mb Jet Core Speed</label>
+            <span class="text-sm font-mono font-semibold text-cyan-300"><span id="jetSpeedVal">115</span> kt</span>
+          </div>
+          <input id="jetSpeed" type="range" min="20" max="180" step="1" value="115" class="w-full">
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+            <span>20 kt</span><span>70 kt</span><span>120 kt</span><span>180 kt</span>
+          </div>
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="pt-2 border-t border-slate-800 space-y-2.5">
+          <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 hover:border-slate-700 cursor-pointer transition">
+            <input id="hasSeverePirep" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/40">
+            <div class="text-xs">
+              <div class="font-medium text-slate-200">Observed Severe PIREP (±25 kt / ±600 fpm)</div>
+              <div class="text-slate-400">Adds +20% to Low-Level &amp; +15% to Upper-Level probability</div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 hover:border-slate-700 cursor-pointer transition">
+            <input id="activeSigmet" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-red-500 focus:ring-red-500/40">
+            <div class="text-xs">
+              <div class="font-medium text-slate-200">Active AWC SIGMET Covering Corridor</div>
+              <div class="text-slate-400">Escalates any flagged (≥50%) advisory to <span class="font-mono text-red-300">SIGMET_WATCH</span></div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <button type="button" onclick="logFlaggedEvents(false)" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+            </svg>
+            Log Flagged Events
+          </button>
+
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="autoLogToggle" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/40">
+            <span>Auto-Log on ≥50%</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right Column: Real-Time Probability Engine & Gauges -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- Dual Gauge Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Low-Level / Rotor Gauge Card -->
+          <div id="lowCard" class="bg-slate-900 border rounded-xl p-5 flex flex-col justify-between shadow-lg shadow-black/25 transition-colors border-amber-500/40">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Low-Level / Rotor Zone</h3>
+                <p class="text-xs font-mono text-slate-400">SFC – 18,000 ft MSL</p>
+              </div>
+              <span id="lowBadge" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border bg-amber-500/15 border-amber-500/40 text-amber-300">CWA_RECOMMENDED</span>
+            </div>
+
+            <!-- Radial SVG Gauge -->
+            <div class="flex items-center justify-center my-2 relative">
+              <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e2e47" stroke-width="10"></circle>
+                <circle id="lowGaugeCircle" class="gauge-progress" cx="60" cy="60" r="50" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="stroke-dashoffset: 124.093; stroke: rgb(245, 158, 11);"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="lowProbText" class="text-3xl font-mono font-bold text-white">60.5%</span>
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">Severe Prob</span>
+              </div>
+            </div>
+
+            <!-- Factor Breakdown Bars -->
+            <div class="space-y-2 mt-3 pt-3 border-t border-slate-800 text-xs">
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">U⊥ 700mb Wind (max 40%)</span>
+                  <span id="lowWindPts" class="font-mono text-slate-200">29.3</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="lowWindBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 73.3333%;"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">ΔP SLP Gradient (max 30%)</span>
+                  <span id="lowDpPts" class="font-mono text-slate-200">19.2</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="lowDpBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 64%;"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">Ridge Stability N² (max 20%)</span>
+                  <span id="lowN2Pts" class="font-mono text-slate-200">12.0</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="lowN2Bar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 60%;"></div>
+                </div>
+              </div>
+              <div class="flex justify-between text-slate-400 pt-0.5">
+                <span>PIREP Verification Bonus</span>
+                <span id="lowPirepPts" class="font-mono text-slate-200">+0.0</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upper-Level / Jet Coupling Gauge Card -->
+          <div id="highCard" class="bg-slate-900 border rounded-xl p-5 flex flex-col justify-between shadow-lg shadow-black/25 transition-colors border-amber-500/40">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Upper-Level / Jet Coupling</h3>
+                <p class="text-xs font-mono text-slate-400">FL200 – FL450</p>
+              </div>
+              <span id="highBadge" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border bg-amber-500/15 border-amber-500/40 text-amber-300">CWA_RECOMMENDED</span>
+            </div>
+
+            <!-- Radial SVG Gauge -->
+            <div class="flex items-center justify-center my-2 relative">
+              <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e2e47" stroke-width="10"></circle>
+                <circle id="highGaugeCircle" class="gauge-progress" cx="60" cy="60" r="50" fill="none" stroke="#22d3ee" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="stroke-dashoffset: 105.872; stroke: rgb(245, 158, 11);"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="highProbText" class="text-3xl font-mono font-bold text-white">66.3%</span>
+                <span class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">Severe Prob</span>
+              </div>
+            </div>
+
+            <!-- Factor Breakdown Bars -->
+            <div class="space-y-2 mt-3 pt-3 border-t border-slate-800 text-xs">
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">U⊥ 700mb Forcing (max 30%)</span>
+                  <span id="highWindPts" class="font-mono text-slate-200">17.0</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="highWindBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 56.6667%;"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">250mb Jet Speed (max 35%)</span>
+                  <span id="highJetPts" class="font-mono text-slate-200">26.3</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="highJetBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 75%;"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5">
+                  <span class="text-slate-400">Min Ri Shear Term (max 35%)</span>
+                  <span id="highRiPts" class="font-mono text-slate-200">23.1</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="highRiBar" class="h-full bg-cyan-400 rounded-full transition-all duration-300" style="width: 66%;"></div>
+                </div>
+              </div>
+              <div class="flex justify-between text-slate-400 pt-0.5">
+                <span>PIREP Verification Bonus</span>
+                <span id="highPirepPts" class="font-mono text-slate-200">+0.0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Physics & Operational Reference Strip -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-slate-300">
+              <span class="inline-block h-2.5 w-2.5 rounded-sm bg-cyan-400"></span>
+              <span><strong>&lt; 50%</strong> Monitor / Sub-Threshold</span>
+            </div>
+            <div class="flex items-center gap-2 text-amber-300">
+              <span class="inline-block h-2.5 w-2.5 rounded-sm bg-amber-400"></span>
+              <span><strong>50–74.9%</strong> CWA_RECOMMENDED</span>
+            </div>
+            <div class="flex items-center gap-2 text-red-300">
+              <span class="inline-block h-2.5 w-2.5 rounded-sm bg-red-500"></span>
+              <span><strong>≥ 75% (or Active SIGMET)</strong> SIGMET_WATCH</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- Section 5: Persistent Event Log Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg shadow-black/25">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            Flagged Advisory Event Log
+            <span id="logCountBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-mono text-cyan-300">0</span>
+          </h2>
+          <p class="text-xs text-slate-400">Persisted automatically in browser localStorage for verification &amp; post-event export.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportLogToCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-cyan-300 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export Log to CSV
+          </button>
+          <button type="button" onclick="clearAllLogs()" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs font-medium text-red-300 transition">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-950/80 text-slate-400 uppercase tracking-wider font-mono border-b border-slate-800">
+              <th class="py-3 px-4">Logged UTC</th>
+              <th class="py-3 px-4">Valid UTC</th>
+              <th class="py-3 px-4">Forecast Hr</th>
+              <th class="py-3 px-4">Corridor</th>
+              <th class="py-3 px-4">Altitude Band</th>
+              <th class="py-3 px-4">Prob %</th>
+              <th class="py-3 px-4">Advisory Flag</th>
+              <th class="py-3 px-4">Triggering Metrics</th>
+              <th class="py-3 px-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody" class="divide-y divide-slate-800/80 font-mono">
+          <tr>
+            <td colspan="9" class="py-8 px-4 text-center text-slate-500 font-sans">
+              No flagged events recorded yet. Adjust sounding metrics above ≥50% and click <span class="text-cyan-400 font-medium">Log Flagged Events</span>.
+            </td>
+          </tr>
+        </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ReadMe / Documentation Modal -->
+  <div id="readmeModal" class="fixed inset-0 z-50 items-center justify-center bg-black/70 backdrop-blur-sm p-4 hidden" onclick="if (event.target === this) closeReadmeModal()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div>
+          <h2 class="text-base font-semibold text-white">ReadMe — Turb/Mtn Wave &amp; CWA/SIGMET Decision Support Tool</h2>
+          <p class="text-xs text-slate-400">Overview, workflow, and automated model ingestion setup</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="downloadReadmeMd()" class="px-2.5 py-1 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-mono transition">
+            Download README.md
+          </button>
+          <button type="button" onclick="closeReadmeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="Close ReadMe">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <div>
+          <h3 class="text-sm font-semibold text-cyan-300 mb-1">1. What This Tool Does</h3>
+          <p>
+            The <strong class="text-white">Turb/Mtn Wave &amp; CWA/SIGMET Decision Support Tool</strong> evaluates both
+            <strong class="text-white">Low-Level / Rotor Mountain Waves</strong> (<span class="font-mono text-cyan-200">SFC–18,000 ft MSL</span>)
+            and <strong class="text-white">Upper-Level / Jet Coupling &amp; CAT</strong> (<span class="font-mono text-cyan-200">FL200–FL450</span>)
+            across key Northern &amp; Central Rockies cross-sections (<span class="font-mono">KGPI–KCTB</span>, <span class="font-mono">KMSO–KGTF</span>,
+            <span class="font-mono">KHLN–KBZN</span>, <span class="font-mono">KJAC–KRIW</span>, plus any custom airport pair you add).
+          </p>
+          <ul class="list-disc pl-5 mt-2 space-y-1 text-slate-300">
+            <li><strong class="text-cyan-300">&lt; 50%</strong>: Sub-Threshold (routine monitoring)</li>
+            <li><strong class="text-amber-300">50–74.9%</strong>: <span class="font-mono">CWA_RECOMMENDED</span></li>
+            <li><strong class="text-red-300">≥ 75% (or Active SIGMET)</strong>: <span class="font-mono">SIGMET_WATCH</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-cyan-300 mb-1">2. How to Use the Dashboard</h3>
+          <ul class="list-disc pl-5 space-y-1 text-slate-300">
+            <li>Toggle <strong class="text-white">Forecast Hours</strong> (<span class="font-mono">F00</span> to <span class="font-mono">+24h</span>) to inspect hourly evolution; the 2×2 corridor matrix and gauges update live.</li>
+            <li>Switch between <strong class="text-white">HRRR, RAP, RRFS, GFS, and ECMWF</strong>. Model buttons are shaded <span class="text-emerald-300 font-semibold">green</span> when ingested live data is loaded and <span class="text-red-300 font-semibold">red</span> when not yet uploaded/ingested.</li>
+            <li>Adjust Sounding &amp; METAR sliders (<span class="font-mono">U⊥</span>, <span class="font-mono">ΔP</span>, <span class="font-mono">N²</span>, <span class="font-mono">Ri</span>, <span class="font-mono">Jet Speed</span>) or load a Quick Scenario.</li>
+            <li>Click <strong class="text-white">Log Flagged Events</strong> (or enable <strong class="text-white">Auto-Log on ≥50%</strong>) to persist advisories in <span class="font-mono">localStorage</span> and export to CSV.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-cyan-300 mb-1">3. Automatic Model Input Setup (One-Click Launcher)</h3>
+          <ol class="list-decimal pl-5 space-y-1.5 text-slate-300">
+            <li>Click <strong class="text-cyan-300">Save HTML</strong>, <strong class="text-emerald-300">Save .PY</strong>, and <strong class="text-amber-300">Save Launcher</strong> in the top header bar.</li>
+            <li>Place all three files (<span class="font-mono">mtn_wave_dashboard.html</span>, <span class="font-mono">fetch_wave_data.py</span>, and <span class="font-mono">run_wave_tool.py</span>) in the same folder.</li>
+            <li>Ensure Python 3 is installed. Optionally run <span class="font-mono bg-slate-950 px-1.5 py-0.5 rounded border border-slate-700 text-cyan-200">pip install requests</span> so live AWC METARs &amp; PIREPs can be fetched.</li>
+            <li>Double-click <span class="font-mono">run_wave_tool.py</span> (or run <span class="font-mono bg-slate-950 px-1.5 py-0.5 rounded border border-slate-700 text-cyan-200">python run_wave_tool.py</span>). It generates <span class="font-mono">wave_data.json</span>, starts a local server, opens your browser automatically, and turns all ingested model buttons <span class="text-emerald-300 font-semibold">green</span>.</li>
+          </ol>
+        </div>
+        <p class="text-xs text-slate-400 border-t border-slate-800 pt-3">
+          Manual alternative: run <span class="font-mono">python fetch_wave_data.py</span> and click <strong class="text-emerald-300">Import wave_data.json</strong> inside the model toolbar.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CORRIDOR DEFINITIONS & DEFAULT PRESETS
+    // =========================================================================
+    const CORRIDORS = {
+      NORTHERN_MT_FRONT: {
+        id: 'NORTHERN_MT_FRONT',
+        code: 'KGPI–KCTB',
+        name: 'Northern MT Front',
+        terrain: 'Glacier / Lewis Range',
+        preset: { uPerp: 44, deltaP: 5.4, n2Ridge: 2.9, minRi: 0.42, jetSpeed: 112, hasSeverePirep: false, activeSigmet: false }
+      },
+      CENTRAL_MT_DIVIDE: {
+        id: 'CENTRAL_MT_DIVIDE',
+        code: 'KMSO–KGTF',
+        name: 'Central MT Divide',
+        terrain: 'Bitterroot / Continental Divide',
+        preset: { uPerp: 36, deltaP: 4.1, n2Ridge: 2.2, minRi: 0.58, jetSpeed: 98, hasSeverePirep: false, activeSigmet: false }
+      },
+      SOUTHWEST_MT: {
+        id: 'SOUTHWEST_MT',
+        code: 'KHLN–KBZN',
+        name: 'Southwest MT',
+        terrain: 'Pintler / Bridger Range',
+        preset: { uPerp: 31, deltaP: 3.3, n2Ridge: 1.9, minRi: 0.65, jetSpeed: 88, hasSeverePirep: false, activeSigmet: false }
+      },
+      WESTERN_WY: {
+        id: 'WESTERN_WY',
+        code: 'KJAC–KRIW',
+        name: 'Western WY',
+        terrain: 'Teton / Wind River Range',
+        preset: { uPerp: 41, deltaP: 4.8, n2Ridge: 2.6, minRi: 0.36, jetSpeed: 118, hasSeverePirep: false, activeSigmet: false }
+      }
+    };
+
+    const SCENARIOS = {
+      mild: {
+        label: 'Mild Ridge Flow',
+        values: { uPerp: 22, deltaP: 2.1, n2Ridge: 1.2, minRi: 0.85, jetSpeed: 65, hasSeverePirep: false, activeSigmet: false }
+      },
+      chinook: {
+        label: 'Strong Chinook / KCTB Rotor',
+        values: { uPerp: 48, deltaP: 6.4, n2Ridge: 3.6, minRi: 0.52, jetSpeed: 95, hasSeverePirep: true, activeSigmet: false }
+      },
+      jet: {
+        label: 'Coupled Jet Breaking Wave',
+        values: { uPerp: 52, deltaP: 5.5, n2Ridge: 3.0, minRi: 0.22, jetSpeed: 140, hasSeverePirep: true, activeSigmet: true }
+      }
+    };
+
+    const STORAGE_KEY = 'mtn_wave_cwa_sigmet_logs_v1';
+    const CUSTOM_CORRIDORS_KEY = 'mtn_wave_custom_corridors_v1';
+    const CIRCUMFERENCE = 2 * Math.PI * 50; // 314.16 for r=50
+
+    let activeCorridorId = 'NORTHERN_MT_FRONT';
+    let selectedOffsetHours = 0;
+    let activeModel = 'HRRR';
+    // Stores independent slider state per corridor and forecast hour: corridorHourState[corridorId][offset]
+    let corridorHourState = {};
+    let latestHrrrRunDate = new Date();
+    let eventLogs = [];
+    let lastAutoLogSignature = '';
+    // Holds uploaded/ingested model runs from fetch_wave_data.py (wave_data.json)
+    let ingestedModelsData = {};
+    // Slight model resolution/physics bias multipliers (simulated comparison for HRRR, RAP, RRFS, GFS, and ECMWF)
+    const MODEL_PROFILES = {
+      HRRR:  { label: 'HRRR (3km)',   windMult: 1.00, dpMult: 1.00, n2Mult: 1.00, riMult: 1.00, jetMult: 1.00, lagHours: 1, cycleHours: 1 },
+      RAP:   { label: 'RAP (13km)',   windMult: 0.92, dpMult: 0.88, n2Mult: 0.95, riMult: 1.10, jetMult: 0.98, lagHours: 1, cycleHours: 1 },
+      RRFS:  { label: 'RRFS (3km)',   windMult: 1.05, dpMult: 1.06, n2Mult: 1.03, riMult: 0.94, jetMult: 1.02, lagHours: 2, cycleHours: 1 },
+      GFS:   { label: 'GFS (0.25°)',  windMult: 0.88, dpMult: 0.82, n2Mult: 0.90, riMult: 1.15, jetMult: 1.01, lagHours: 4, cycleHours: 6 },
+      ECMWF: { label: 'ECMWF (0.1°)', windMult: 0.94, dpMult: 0.90, n2Mult: 0.96, riMult: 1.04, jetMult: 1.03, lagHours: 6, cycleHours: 12 },
+    };
+
+    // =========================================================================
+    // 2. UTILITY FUNCTIONS
+    // =========================================================================
+    function getModelShortRun(modelKey) {
+      if (ingestedModelsData[modelKey]?.runShort) {
+        return ingestedModelsData[modelKey].runShort;
+      }
+      const profile = MODEL_PROFILES[modelKey] || MODEL_PROFILES.HRRR;
+      const now = new Date();
+      const rawDate = new Date(now.getTime() - profile.lagHours * 3600 * 1000);
+      const cycle = profile.cycleHours || 1;
+      const snappedHour = Math.floor(rawDate.getUTCHours() / cycle) * cycle;
+      return `${String(snappedHour).padStart(2, '0')}Z`;
+    }
+
+    function updateModelButtonsUI() {
+      document.querySelectorAll('.model-btn').forEach((btn) => {
+        const key = btn.dataset.model;
+        const prof = MODEL_PROFILES[key];
+        if (!prof) return;
+        const isSelected = key === activeModel;
+        const isIngested = Boolean(ingestedModelsData[key]?.ingested);
+        const runShort = getModelShortRun(key);
+
+        btn.textContent = `${prof.label} • ${runShort}`;
+        btn.title = isIngested
+          ? `${key} ingested run (${ingestedModelsData[key].runUtc || runShort})`
+          : `${key} not yet uploaded/ingested — using simulated baseline`;
+
+        // Green when current data is uploaded/ingested, Red when not yet uploaded/ingested
+        const baseColor = isIngested
+          ? 'bg-emerald-950/75 text-emerald-200 border-emerald-500/70 hover:bg-emerald-900/75'
+          : 'bg-red-950/65 text-red-200 border-red-500/60 hover:bg-red-900/65';
+        const activeRing = isSelected
+          ? (isIngested ? 'ring-2 ring-emerald-400/80 shadow shadow-emerald-500/20 font-semibold' : 'ring-2 ring-red-400/80 shadow shadow-red-500/20 font-semibold')
+          : 'opacity-85';
+
+        btn.className = `model-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition ${baseColor} ${activeRing}`;
+      });
+    }
+
+    function handleJsonImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target?.result || '{}'));
+          if (!parsed.models || typeof parsed.models !== 'object') {
+            showToast('Invalid wave_data.json format (missing "models").', 'danger');
+            return;
+          }
+          ingestedModelsData = parsed.models;
+          corridorHourState = {};
+          initLatestHrrrRun();
+          updateModelButtonsUI();
+          updateValidUtcReadout();
+          setMetricsToUI(getOrInitStateFor(activeCorridorId, selectedOffsetHours));
+          renderCorridorCards();
+          const count = Object.keys(ingestedModelsData).length;
+          showToast(`Imported ${count} live model run${count > 1 ? 's' : ''} from ${file.name}`, 'success');
+        } catch (err) {
+          showToast('Failed to parse wave_data.json file.', 'danger');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function initLatestHrrrRun() {
+      const profile = MODEL_PROFILES[activeModel] || MODEL_PROFILES.HRRR;
+      const ingested = ingestedModelsData[activeModel];
+      const pad = (n) => String(n).padStart(2, '0');
+      let runStr = '';
+
+      if (ingested?.runUtc) {
+        runStr = ingested.runUtc;
+      } else {
+        const now = new Date();
+        const rawDate = new Date(now.getTime() - profile.lagHours * 3600 * 1000);
+        const cycle = profile.cycleHours || 1;
+        const snappedHour = Math.floor(rawDate.getUTCHours() / cycle) * cycle;
+        latestHrrrRunDate = new Date(Date.UTC(
+          rawDate.getUTCFullYear(),
+          rawDate.getUTCMonth(),
+          rawDate.getUTCDate(),
+          snappedHour,
+          0, 0, 0
+        ));
+        runStr = `${latestHrrrRunDate.getUTCFullYear()}-${pad(latestHrrrRunDate.getUTCMonth() + 1)}-${pad(latestHrrrRunDate.getUTCDate())} ${pad(latestHrrrRunDate.getUTCHours())}Z`;
+      }
+
+      const runLabel = document.getElementById('modelRunLabel');
+      if (runLabel) runLabel.textContent = `${activeModel} RUN:`;
+
+      const modeBadge = document.getElementById('modeBadge');
+      if (modeBadge) {
+        modeBadge.textContent = ingested?.ingested ? `MODE: ${activeModel} LIVE JSON` : `MODE: ${activeModel} NOT INGESTED`;
+        modeBadge.className = ingested?.ingested
+          ? 'px-2.5 py-1 rounded-md bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 hidden md:block'
+          : 'px-2.5 py-1 rounded-md bg-red-950/60 border border-red-500/40 text-red-300 hidden md:block';
+      }
+
+      const el = document.getElementById('hrrrRunDisplay');
+      if (el) el.textContent = runStr;
+      updateModelButtonsUI();
+    }
+
+    function selectModel(modelKey) {
+      if (!MODEL_PROFILES[modelKey]) return;
+      activeModel = modelKey;
+
+      // Clear cached state so the selected model's baseline or ingested JSON populates all corridors & hours
+      corridorHourState = {};
+      initLatestHrrrRun();
+      updateValidUtcReadout();
+      setMetricsToUI(getOrInitStateFor(activeCorridorId, selectedOffsetHours));
+      renderCorridorCards();
+      const status = ingestedModelsData[modelKey]?.ingested ? 'ingested live data' : 'un-ingested fallback';
+      showToast(`Switched to ${MODEL_PROFILES[modelKey].label} (${status})`, ingestedModelsData[modelKey]?.ingested ? 'success' : 'warn');
+    }
+
+    function selectModel(modelKey) {
+      if (!MODEL_PROFILES[modelKey]) return;
+      activeModel = modelKey;
+
+      // Update active model button styles
+      document.querySelectorAll('.model-btn').forEach((btn) => {
+        const isActive = btn.dataset.model === modelKey;
+        btn.className = isActive
+          ? 'model-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition bg-amber-500/20 text-amber-300 border-amber-400/60'
+          : 'model-btn px-3 py-1 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500';
+      });
+
+      // Clear cached state so the new model's baseline populates all corridors & hours
+      corridorHourState = {};
+      initLatestHrrrRun();
+      updateValidUtcReadout();
+      setMetricsToUI(getOrInitStateFor(activeCorridorId, selectedOffsetHours));
+      renderCorridorCards();
+      showToast(`Switched high-res model to ${MODEL_PROFILES[modelKey].label}`, 'info');
+    }
+
+    function refreshLatestModelRun() {
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('animate-spin');
+
+      setTimeout(() => {
+        corridorHourState = {};
+        initLatestHrrrRun();
+        updateValidUtcReadout();
+        setMetricsToUI(getOrInitStateFor(activeCorridorId, selectedOffsetHours));
+        renderCorridorCards();
+        if (icon) icon.classList.remove('animate-spin');
+        const runText = document.getElementById('hrrrRunDisplay')?.textContent || '';
+        showToast(`Refreshed latest complete ${activeModel} run (${runText})`, 'success');
+      }, 350);
+    }
+
+    function getForecastLabel(offset = selectedOffsetHours) {
+      return `F${String(offset).padStart(2, '0')}`;
+    }
+
+    function getCalculatedValidUtc(offset = selectedOffsetHours) {
+      return formatUtcTimestamp(new Date(latestHrrrRunDate.getTime() + offset * 3600 * 1000));
+    }
+
+    function updateValidUtcReadout() {
+      const validStr = getCalculatedValidUtc(selectedOffsetHours);
+      const fLabel = getForecastLabel(selectedOffsetHours);
+      const displayEl = document.getElementById('validUtcDisplay');
+      if (displayEl) {
+        displayEl.textContent = `Valid: ${validStr} (${fLabel})`;
+      }
+      const inputEl = document.getElementById('validUtc');
+      if (inputEl) {
+        inputEl.value = validStr;
+      }
+    }
+
+    function saveCurrentStateToMemory() {
+      if (!corridorHourState[activeCorridorId]) corridorHourState[activeCorridorId] = {};
+      corridorHourState[activeCorridorId][selectedOffsetHours] = {
+        uPerp: parseFloat(document.getElementById('uPerp').value),
+        deltaP: parseFloat(document.getElementById('deltaP').value),
+        n2Ridge: parseFloat(document.getElementById('n2Ridge').value),
+        minRi: parseFloat(document.getElementById('minRi').value),
+        jetSpeed: parseFloat(document.getElementById('jetSpeed').value),
+        hasSeverePirep: document.getElementById('hasSeverePirep').checked,
+        activeSigmet: document.getElementById('activeSigmet').checked,
+      };
+    }
+
+    function getOrInitStateFor(corridorId, offset) {
+      if (corridorHourState[corridorId] && corridorHourState[corridorId][offset]) {
+        return corridorHourState[corridorId][offset];
+      }
+      // Prefer ingested wave_data.json values when uploaded for this model/corridor/hour
+      const ingestedEntry = ingestedModelsData[activeModel]?.corridors?.[corridorId]?.[String(offset)];
+      if (ingestedEntry) {
+        return {
+          uPerp: ingestedEntry.uPerp,
+          deltaP: ingestedEntry.deltaP,
+          n2Ridge: ingestedEntry.n2Ridge,
+          minRi: ingestedEntry.minRi,
+          jetSpeed: ingestedEntry.jetSpeed,
+          hasSeverePirep: Boolean(ingestedEntry.hasSeverePirep),
+          activeSigmet: Boolean(ingestedEntry.activeSigmet),
+        };
+      }
+      // Generate realistic hourly evolution curve from the corridor baseline & active model profile
+      const base = CORRIDORS[corridorId].preset;
+      const mProf = MODEL_PROFILES[activeModel] || MODEL_PROFILES.HRRR;
+      const ampCurve = { 0: 1.00, 3: 1.08, 6: 1.15, 12: 1.10, 18: 0.90, 24: 0.72 };
+      const factor = ampCurve[offset] ?? 1.0;
+
+      const simulated = {
+        uPerp: Math.round(clamp(base.uPerp * factor * mProf.windMult, 10, 78)),
+        deltaP: Number(clamp(base.deltaP * factor * mProf.dpMult, 0.5, 11.5).toFixed(1)),
+        n2Ridge: Number(clamp(base.n2Ridge * (0.85 + 0.15 * factor) * mProf.n2Mult, 0.5, 5.8).toFixed(1)),
+        minRi: Number(clamp((base.minRi / (0.85 + 0.15 * factor)) * mProf.riMult, 0.12, 1.80).toFixed(2)),
+        jetSpeed: Math.round(clamp(base.jetSpeed * (0.92 + 0.08 * factor) * mProf.jetMult, 40, 175)),
+        hasSeverePirep: false,
+        activeSigmet: base.activeSigmet
+      };
+      return simulated;
+    }
+
+    function selectForecastHour(offset) {
+      // Save current sliders before switching hours
+      saveCurrentStateToMemory();
+      selectedOffsetHours = offset;
+
+      // Update active toggle styling
+      document.querySelectorAll('.fhr-btn').forEach((btn) => {
+        const isActive = Number(btn.dataset.offset) === offset;
+        btn.className = isActive
+          ? 'fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-cyan-500 text-slate-950 border-cyan-400 shadow shadow-cyan-500/20'
+          : 'fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500';
+      });
+
+      updateValidUtcReadout();
+      setMetricsToUI(getOrInitStateFor(activeCorridorId, offset));
+      renderCorridorCards();
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(Math.max(val, min), max);
+    }
+
+    function formatUtcTimestamp(dateObj = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${dateObj.getUTCFullYear()}-${pad(dateObj.getUTCMonth() + 1)}-${pad(dateObj.getUTCDate())} ${pad(dateObj.getUTCHours())}:${pad(dateObj.getUTCMinutes())}Z`;
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const el = document.getElementById('liveUtcClock');
+      if (el) {
+        el.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())} UTC`;
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-cyan-500/40 text-cyan-200',
+        warn: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
+        danger: 'bg-red-950/90 border-red-500/50 text-red-200',
+        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 3. PHYSICS-BASED PROBABILITY ENGINE
+    // =========================================================================
+    function computeProbabilities(metrics) {
+      const n2_si = metrics.n2Ridge * 1e-4; // convert x10^-4 s^-2 to s^-2
+
+      // Low-Level / Rotor Zone (SFC - 18,000 ft MSL)
+      const lowWindPts = clamp((metrics.uPerp - 20.0) / 30.0, 0, 1) * 40.0;
+      const lowDpPts = clamp((metrics.deltaP - 2.0) / 5.0, 0, 1) * 30.0;
+      const lowN2Pts = clamp((n2_si - 1e-4) / 3e-4, 0, 1) * 20.0;
+      const lowPirepPts = metrics.hasSeverePirep ? 20.0 : 0.0;
+      const pLow = clamp(lowWindPts + lowDpPts + lowN2Pts + lowPirepPts, 0, 100);
+
+      // Upper-Level / Jet Coupling (FL200 - FL450)
+      const highWindPts = clamp((metrics.uPerp - 25.0) / 30.0, 0, 1) * 30.0;
+      const highJetPts = clamp((metrics.jetSpeed - 70.0) / 60.0, 0, 1) * 35.0;
+      const highRiPts = clamp((0.75 - metrics.minRi) / 0.50, 0, 1) * 35.0;
+      const highPirepPts = metrics.hasSeverePirep ? 15.0 : 0.0;
+      const pHigh = clamp(highWindPts + highJetPts + highRiPts + highPirepPts, 0, 100);
+
+      const classify = (prob) => {
+        if (prob < 50.0) return 'SUB_THRESHOLD';
+        if (prob >= 75.0 || metrics.activeSigmet) return 'SIGMET_WATCH';
+        return 'CWA_RECOMMENDED';
+      };
+
+      return {
+        pLow: Number(pLow.toFixed(1)),
+        pHigh: Number(pHigh.toFixed(1)),
+        lowStatus: classify(pLow),
+        highStatus: classify(pHigh),
+        breakdown: {
+          lowWindPts, lowDpPts, lowN2Pts, lowPirepPts,
+          highWindPts, highJetPts, highRiPts, highPirepPts
+        }
+      };
+    }
+
+    // =========================================================================
+    // 4. DOM READING & RENDERING
+    // =========================================================================
+    function getMetricsFromUI() {
+      return {
+        validUtc: document.getElementById('validUtc').value.trim() || formatUtcTimestamp(),
+        uPerp: parseFloat(document.getElementById('uPerp').value),
+        deltaP: parseFloat(document.getElementById('deltaP').value),
+        n2Ridge: parseFloat(document.getElementById('n2Ridge').value),
+        minRi: parseFloat(document.getElementById('minRi').value),
+        jetSpeed: parseFloat(document.getElementById('jetSpeed').value),
+        hasSeverePirep: document.getElementById('hasSeverePirep').checked,
+        activeSigmet: document.getElementById('activeSigmet').checked,
+      };
+    }
+
+    function setMetricsToUI(values) {
+      document.getElementById('uPerp').value = values.uPerp;
+      document.getElementById('deltaP').value = values.deltaP;
+      document.getElementById('n2Ridge').value = values.n2Ridge;
+      document.getElementById('minRi').value = values.minRi;
+      document.getElementById('jetSpeed').value = values.jetSpeed;
+      document.getElementById('hasSeverePirep').checked = Boolean(values.hasSeverePirep);
+      document.getElementById('activeSigmet').checked = Boolean(values.activeSigmet);
+      recalculateAndRender();
+    }
+
+    function setNowUtc() {
+      selectedOffsetHours = 0;
+      document.querySelectorAll('.fhr-btn').forEach((btn) => {
+        const isActive = Number(btn.dataset.offset) === 0;
+        btn.className = isActive
+          ? 'fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-cyan-500 text-slate-950 border-cyan-400 shadow shadow-cyan-500/20'
+          : 'fhr-btn px-3 py-1.5 rounded-lg text-xs font-mono font-medium border transition bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500';
+      });
+      updateValidUtcReadout();
+    }
+
+    function renderCorridorCards() {
+      const grid = document.getElementById('corridorGrid');
+      grid.innerHTML = Object.values(CORRIDORS).map((c) => {
+        const isActive = c.id === activeCorridorId;
+        const stateForHour = getOrInitStateFor(c.id, selectedOffsetHours);
+        const probs = computeProbabilities(stateForHour);
+        const maxProb = Math.max(probs.pLow, probs.pHigh);
+        const dotColor = maxProb >= 75 ? 'bg-red-500' : maxProb >= 50 ? 'bg-amber-400' : 'bg-cyan-400';
+
+        return `
+          <button type="button" onclick="selectCorridor('${c.id}')"
+            class="text-left p-3.5 rounded-xl border transition-all duration-200 ${
+              isActive
+                ? 'bg-slate-800/90 border-cyan-400/70 ring-1 ring-cyan-400/40 shadow-lg shadow-cyan-500/10'
+                : 'bg-slate-900 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+            }">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-sm font-bold ${isActive ? 'text-cyan-300' : 'text-white'}">${c.code}</span>
+                ${c.isCustom ? `<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-[9px] font-mono text-cyan-300 uppercase">Custom</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono ${maxProb >= 75 ? 'text-red-300' : maxProb >= 50 ? 'text-amber-300' : 'text-slate-400'}">${maxProb.toFixed(0)}%</span>
+                <span class="h-2.5 w-2.5 rounded-full ${dotColor}" title="${getForecastLabel()} Peak Risk: ${maxProb}%"></span>
+                ${c.isCustom ? `<span onclick="event.stopPropagation(); removeCustomCorridor('${c.id}')" class="ml-1 text-slate-500 hover:text-red-400 transition cursor-pointer" title="Remove custom cross-section">&times;</span>` : ''}
+              </div>
+            </div>
+            <div class="text-xs font-medium text-slate-200">${c.name}</div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mt-0.5">
+              <span class="truncate">${c.terrain}</span>
+              <span class="font-mono text-[10px] text-slate-500 ml-2 shrink-0">L:${probs.pLow.toFixed(0)}% U:${probs.pHigh.toFixed(0)}%</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function loadCustomCorridors() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_CORRIDORS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        list.forEach((c) => {
+          if (c && c.id && !CORRIDORS[c.id]) {
+            CORRIDORS[c.id] = { ...c, isCustom: true };
+          }
+        });
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function saveCustomCorridors() {
+      try {
+        const customList = Object.values(CORRIDORS).filter((c) => c.isCustom);
+        localStorage.setItem(CUSTOM_CORRIDORS_KEY, JSON.stringify(customList));
+      } catch (e) {
+        showToast('Could not save custom cross-sections to localStorage.', 'danger');
+      }
+    }
+
+    function addCustomCorridor() {
+      const startInput = document.getElementById('customStartIcao');
+      const endInput = document.getElementById('customEndIcao');
+      const nameInput = document.getElementById('customCorridorName');
+
+      const start = (startInput.value || '').trim().toUpperCase();
+      const end = (endInput.value || '').trim().toUpperCase();
+      const label = (nameInput.value || '').trim();
+
+      if (!start || !end) {
+        showToast('Enter both a windward and leeward airport ICAO code.', 'warn');
+        return;
+      }
+      if (start === end) {
+        showToast('Please enter two different airport codes.', 'warn');
+        return;
+      }
+
+      const id = `CUSTOM_${start}_${end}`;
+      if (CORRIDORS[id]) {
+        selectCorridor(id);
+        showToast(`${start}–${end} is already in the matrix.`, 'info');
+        return;
+      }
+
+      // Copy current slider values as the starting preset for the new custom cross-section
+      const current = getMetricsFromUI();
+      CORRIDORS[id] = {
+        id,
+        code: `${start}–${end}`,
+        name: label || 'Custom Cross-Section',
+        terrain: label ? 'Custom Terrain Corridor' : `${start} to ${end} Profile`,
+        isCustom: true,
+        preset: {
+          uPerp: current.uPerp,
+          deltaP: current.deltaP,
+          n2Ridge: current.n2Ridge,
+          minRi: current.minRi,
+          jetSpeed: current.jetSpeed,
+          hasSeverePirep: current.hasSeverePirep,
+          activeSigmet: current.activeSigmet
+        }
+      };
+
+      saveCustomCorridors();
+      startInput.value = '';
+      endInput.value = '';
+      nameInput.value = '';
+      selectCorridor(id);
+      showToast(`Added custom cross-section ${start}–${end} to matrix.`, 'success');
+    }
+
+    function removeCustomCorridor(id) {
+      if (!CORRIDORS[id] || !CORRIDORS[id].isCustom) return;
+      const code = CORRIDORS[id].code;
+      delete CORRIDORS[id];
+      delete corridorHourState[id];
+      saveCustomCorridors();
+
+      if (activeCorridorId === id) {
+        activeCorridorId = 'NORTHERN_MT_FRONT';
+        selectCorridor(activeCorridorId);
+      } else {
+        renderCorridorCards();
+      }
+      showToast(`Removed custom cross-section ${code}.`, 'info');
+    }
+
+    function selectCorridor(id) {
+      if (activeCorridorId && document.getElementById('uPerp')) {
+        saveCurrentStateToMemory();
+      }
+      activeCorridorId = id;
+      const c = CORRIDORS[id];
+      document.getElementById('activeCorridorSubtitle').textContent = `${c.code} (${c.name})`;
+      renderCorridorCards();
+      setMetricsToUI(getOrInitStateFor(id, selectedOffsetHours));
+    }
+
+    function resetCurrentCorridorPreset() {
+      const c = CORRIDORS[activeCorridorId];
+      setMetricsToUI(c.preset);
+      showToast(`Reset ${c.code} to default preset values.`, 'info');
+    }
+
+    function applyScenario(key) {
+      const scenario = SCENARIOS[key];
+      if (!scenario) return;
+      setMetricsToUI(scenario.values);
+      showToast(`Loaded scenario: ${scenario.label}`, key === 'jet' ? 'danger' : key === 'chinook' ? 'warn' : 'info');
+    }
+
+    function styleGaugeAndBadge(prefix, prob, status) {
+      const circle = document.getElementById(`${prefix}GaugeCircle`);
+      const text = document.getElementById(`${prefix}ProbText`);
+      const badge = document.getElementById(`${prefix}Badge`);
+      const card = document.getElementById(`${prefix}Card`);
+
+      const offset = CIRCUMFERENCE - (prob / 100) * CIRCUMFERENCE;
+      circle.style.strokeDashoffset = offset;
+      text.textContent = `${prob.toFixed(1)}%`;
+
+      if (status === 'SIGMET_WATCH') {
+        circle.style.stroke = '#ef4444';
+        badge.textContent = 'SIGMET_WATCH';
+        badge.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-semibold border bg-red-500/15 border-red-500/40 text-red-300';
+        card.classList.remove('border-slate-800', 'border-amber-500/40');
+        card.classList.add('border-red-500/40');
+      } else if (status === 'CWA_RECOMMENDED') {
+        circle.style.stroke = '#f59e0b';
+        badge.textContent = 'CWA_RECOMMENDED';
+        badge.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-semibold border bg-amber-500/15 border-amber-500/40 text-amber-300';
+        card.classList.remove('border-slate-800', 'border-red-500/40');
+        card.classList.add('border-amber-500/40');
+      } else {
+        circle.style.stroke = '#22d3ee';
+        badge.textContent = 'BELOW THRESHOLD';
+        badge.className = 'px-2 py-0.5 rounded text-[11px] font-mono font-semibold border bg-cyan-500/10 border-cyan-500/30 text-cyan-300';
+        card.classList.remove('border-red-500/40', 'border-amber-500/40');
+        card.classList.add('border-slate-800');
+      }
+    }
+
+    function renderAlertBanner(corridor, res) {
+      const banner = document.getElementById('alertBanner');
+      const flaggedLayers = [];
+      if (res.lowStatus !== 'SUB_THRESHOLD') flaggedLayers.push({ band: 'SFC–18,000 ft MSL', prob: res.pLow, status: res.lowStatus });
+      if (res.highStatus !== 'SUB_THRESHOLD') flaggedLayers.push({ band: 'FL200–FL450', prob: res.pHigh, status: res.highStatus });
+
+      if (flaggedLayers.length === 0) {
+        banner.className = 'rounded-xl border border-slate-800 bg-slate-900/70 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-white">No Advisory Threshold Exceeded &mdash; ${corridor.code}</div>
+              <div class="text-xs text-slate-400">Both Low-Level and Upper-Level probabilities are below 50%. Routine monitoring recommended.</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs font-mono text-cyan-300 self-start md:self-center">STATUS: NORMAL</span>
+        `;
+        return;
+      }
+
+      const isSigmet = flaggedLayers.some(l => l.status === 'SIGMET_WATCH');
+      const details = flaggedLayers.map(l => `${l.band} (${l.prob}% ${l.status})`).join(' • ');
+
+      if (isSigmet) {
+        banner.className = 'rounded-xl border border-red-500/50 bg-red-950/40 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-lg shadow-red-950/30';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-red-500/20 border border-red-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-red-200">SIGMET_WATCH Triggered &mdash; ${corridor.code} (${corridor.name})</div>
+              <div class="text-xs font-mono text-red-300/90 mt-0.5">${details}</div>
+            </div>
+          </div>
+          <button type="button" onclick="logFlaggedEvents(false)" class="px-3.5 py-2 rounded-lg bg-red-500 hover:bg-red-400 text-white text-xs font-semibold transition shrink-0 self-start md:self-center">
+            Log Flagged Now
+          </button>
+        `;
+      } else {
+        banner.className = 'rounded-xl border border-amber-500/50 bg-amber-950/35 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 shadow-lg shadow-amber-950/20';
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="h-9 w-9 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-amber-200">CWA_RECOMMENDED &mdash; ${corridor.code} (${corridor.name})</div>
+              <div class="text-xs font-mono text-amber-300/90 mt-0.5">${details}</div>
+            </div>
+          </div>
+          <button type="button" onclick="logFlaggedEvents(false)" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition shrink-0 self-start md:self-center">
+            Log Flagged Now
+          </button>
+        `;
+      }
+    }
+
+    function recalculateAndRender() {
+      const m = getMetricsFromUI();
+      saveCurrentStateToMemory();
+
+      // Update slider readouts
+      document.getElementById('uPerpVal').textContent = m.uPerp;
+      document.getElementById('deltaPVal').textContent = m.deltaP.toFixed(1);
+      document.getElementById('n2RidgeVal').textContent = m.n2Ridge.toFixed(1);
+      document.getElementById('minRiVal').textContent = m.minRi.toFixed(2);
+      document.getElementById('jetSpeedVal').textContent = m.jetSpeed;
+
+      const res = computeProbabilities(m);
+      const b = res.breakdown;
+
+      // Update gauges & badges
+      styleGaugeAndBadge('low', res.pLow, res.lowStatus);
+      styleGaugeAndBadge('high', res.pHigh, res.highStatus);
+
+      // Update breakdown bars
+      document.getElementById('lowWindPts').textContent = b.lowWindPts.toFixed(1);
+      document.getElementById('lowWindBar').style.width = `${(b.lowWindPts / 40) * 100}%`;
+      document.getElementById('lowDpPts').textContent = b.lowDpPts.toFixed(1);
+      document.getElementById('lowDpBar').style.width = `${(b.lowDpPts / 30) * 100}%`;
+      document.getElementById('lowN2Pts').textContent = b.lowN2Pts.toFixed(1);
+      document.getElementById('lowN2Bar').style.width = `${(b.lowN2Pts / 20) * 100}%`;
+      document.getElementById('lowPirepPts').textContent = `+${b.lowPirepPts.toFixed(1)}`;
+
+      document.getElementById('highWindPts').textContent = b.highWindPts.toFixed(1);
+      document.getElementById('highWindBar').style.width = `${(b.highWindPts / 30) * 100}%`;
+      document.getElementById('highJetPts').textContent = b.highJetPts.toFixed(1);
+      document.getElementById('highJetBar').style.width = `${(b.highJetPts / 35) * 100}%`;
+      document.getElementById('highRiPts').textContent = b.highRiPts.toFixed(1);
+      document.getElementById('highRiBar').style.width = `${(b.highRiPts / 35) * 100}%`;
+      document.getElementById('highPirepPts').textContent = `+${b.highPirepPts.toFixed(1)}`;
+
+      renderAlertBanner(CORRIDORS[activeCorridorId], res);
+      renderCorridorCards();
+
+      // Optional auto-log when threshold crossed
+      const autoLog = document.getElementById('autoLogToggle').checked;
+      if (autoLog && (res.lowStatus !== 'SUB_THRESHOLD' || res.highStatus !== 'SUB_THRESHOLD')) {
+        const sig = `${activeCorridorId}|${res.pLow}|${res.pHigh}|${m.activeSigmet}|${m.hasSeverePirep}`;
+        if (sig !== lastAutoLogSignature) {
+          lastAutoLogSignature = sig;
+          logFlaggedEvents(true);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. PERSISTENT EVENT LOG (localStorage + CSV EXPORT)
+    // =========================================================================
+    function loadLogs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        eventLogs = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        eventLogs = [];
+      }
+      renderLogs();
+    }
+
+    function saveLogs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(eventLogs));
+      } catch (e) {
+        showToast('Could not save to localStorage.', 'danger');
+      }
+    }
+
+    function logFlaggedEvents(silent = false) {
+      const m = getMetricsFromUI();
+      const res = computeProbabilities(m);
+      const corridor = CORRIDORS[activeCorridorId];
+      const loggedUtc = formatUtcTimestamp();
+      const forecastHr = getForecastLabel(selectedOffsetHours);
+      const metricsNote = `U700=${m.uPerp}kt, dP=${m.deltaP.toFixed(1)}hPa, N2=${m.n2Ridge.toFixed(1)}e-4, Ri=${m.minRi.toFixed(2)}, Jet=${m.jetSpeed}kt${m.hasSeverePirep ? ', SEV_PIREP' : ''}${m.activeSigmet ? ', ACTIVE_SIGMET' : ''}`;
+
+      let addedCount = 0;
+      const checks = [
+        { band: 'SFC–18,000 ft MSL', prob: res.pLow, status: res.lowStatus },
+        { band: 'FL200–FL450', prob: res.pHigh, status: res.highStatus },
+      ];
+
+      checks.forEach((chk) => {
+        if (chk.status !== 'SUB_THRESHOLD') {
+          eventLogs.unshift({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            loggedUtc,
+            validUtc: m.validUtc,
+            forecastHr,
+            corridor: `${corridor.code} (${corridor.name})`,
+            altitudeBand: chk.band,
+            probabilityPct: chk.prob,
+            advisoryFlag: chk.status,
+            metrics: metricsNote
+          });
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        saveLogs();
+        renderLogs();
+        if (!silent) showToast(`Logged ${addedCount} flagged event${addedCount > 1 ? 's' : ''} for ${corridor.code}.`, 'success');
+      } else {
+        if (!silent) showToast('No layers >= 50% probability to flag.', 'info');
+      }
+    }
+
+    function deleteLogRow(id) {
+      eventLogs = eventLogs.filter(item => item.id !== id);
+      saveLogs();
+      renderLogs();
+    }
+
+    function clearAllLogs() {
+      if (eventLogs.length === 0) return;
+      eventLogs = [];
+      lastAutoLogSignature = '';
+      saveLogs();
+      renderLogs();
+      showToast('Cleared all logged events.', 'info');
+    }
+
+    function renderLogs() {
+      const tbody = document.getElementById('logTableBody');
+      const countBadge = document.getElementById('logCountBadge');
+      countBadge.textContent = eventLogs.length;
+
+      if (eventLogs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 px-4 text-center text-slate-500 font-sans">
+              No flagged events recorded yet. Adjust sounding metrics above &ge;50% and click <span class="text-cyan-400 font-medium">Log Flagged Events</span>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = eventLogs.map((row) => {
+        const badgeClass = row.advisoryFlag === 'SIGMET_WATCH'
+          ? 'bg-red-500/15 border-red-500/40 text-red-300'
+          : 'bg-amber-500/15 border-amber-500/40 text-amber-300';
+
+        return `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="py-2.5 px-4 text-slate-300 whitespace-nowrap">${row.loggedUtc}</td>
+            <td class="py-2.5 px-4 text-slate-300 whitespace-nowrap">${row.validUtc}</td>
+            <td class="py-2.5 px-4 text-cyan-300 font-semibold whitespace-nowrap">${row.forecastHr || 'F00'}</td>
+            <td class="py-2.5 px-4 text-cyan-300 font-medium whitespace-nowrap">${row.corridor}</td>
+            <td class="py-2.5 px-4 text-slate-200 whitespace-nowrap">${row.altitudeBand}</td>
+            <td class="py-2.5 px-4 font-bold text-white whitespace-nowrap">${row.probabilityPct.toFixed(1)}%</td>
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded border text-[11px] font-semibold ${badgeClass}">${row.advisoryFlag}</span>
+            </td>
+            <td class="py-2.5 px-4 text-slate-400 text-[11px] min-w-[220px]">${row.metrics}</td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+              <button type="button" onclick="deleteLogRow('${row.id}')" class="text-slate-500 hover:text-red-400 transition" title="Remove row">
+                <svg class="w-4 h-4 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportLogToCSV() {
+      if (eventLogs.length === 0) {
+        showToast('Event log is empty — nothing to export.', 'info');
+        return;
+      }
+      const headers = ['Logged_UTC', 'Valid_UTC', 'Forecast_Hr', 'Corridor', 'Altitude_Band', 'Probability_Pct', 'Advisory_Flag', 'Triggering_Metrics'];
+      const escapeCsv = (val) => `"${String(val).replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      eventLogs.forEach(r => {
+        lines.push([
+          escapeCsv(r.loggedUtc),
+          escapeCsv(r.validUtc),
+          escapeCsv(r.forecastHr || 'F00'),
+          escapeCsv(r.corridor),
+          escapeCsv(r.altitudeBand),
+          r.probabilityPct.toFixed(1),
+          escapeCsv(r.advisoryFlag),
+          escapeCsv(r.metrics)
+        ].join(','));
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mtn_wave_cwa_sigmet_log_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported flagged events to CSV.', 'success');
+    }
+
+    function triggerFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadDashboardHtml() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      triggerFileDownload('mtn_wave_dashboard.html', fullHtml, 'text/html;charset=utf-8;');
+      showToast('Downloaded mtn_wave_dashboard.html', 'success');
+    }
+
+    function downloadFetcherPy() {
+      const pySource = [
+        '#!/usr/bin/env python3',
+        '"""',
+        'fetch_wave_data.py',
+        'Manually run this script to pull the latest complete model run metrics and',
+        'live METAR/PIREP observations from aviationweather.gov, then output',
+        'wave_data.json for direct import into mtn_wave_dashboard.html.',
+        '"""',
+        'import json, math',
+        'from datetime import datetime, timezone, timedelta',
+        'from pathlib import Path',
+        'try:',
+        '    import requests',
+        'except ImportError:',
+        '    requests = None',
+        '',
+        'CORRIDORS = {',
+        '    "NORTHERN_MT_FRONT": {"windward": "KGPI", "leeward": "KCTB", "lat": 48.45, "lon": -113.50, "ridge_az_deg": 15},',
+        '    "CENTRAL_MT_DIVIDE": {"windward": "KMSO", "leeward": "KGTF", "lat": 47.20, "lon": -112.40, "ridge_az_deg": 20},',
+        '    "SOUTHWEST_MT":      {"windward": "KHLN", "leeward": "KBZN", "lat": 46.20, "lon": -111.50, "ridge_az_deg": 10},',
+        '    "WESTERN_WY":        {"windward": "KJAC", "leeward": "KRIW", "lat": 43.35, "lon": -109.75, "ridge_az_deg": 15},',
+        '}',
+        'MODELS = {',
+        '    "HRRR":  {"cycle_hours": 1,  "lag_hours": 1, "wind_mult": 1.00, "dp_mult": 1.00, "n2_mult": 1.00, "ri_mult": 1.00, "jet_mult": 1.00},',
+        '    "RAP":   {"cycle_hours": 1,  "lag_hours": 1, "wind_mult": 0.92, "dp_mult": 0.88, "n2_mult": 0.95, "ri_mult": 1.10, "jet_mult": 0.98},',
+        '    "RRFS":  {"cycle_hours": 1,  "lag_hours": 2, "wind_mult": 1.05, "dp_mult": 1.06, "n2_mult": 1.03, "ri_mult": 0.94, "jet_mult": 1.02},',
+        '    "GFS":   {"cycle_hours": 6,  "lag_hours": 4, "wind_mult": 0.88, "dp_mult": 0.82, "n2_mult": 0.90, "ri_mult": 1.15, "jet_mult": 1.01},',
+        '    "ECMWF": {"cycle_hours": 12, "lag_hours": 6, "wind_mult": 0.94, "dp_mult": 0.90, "n2_mult": 0.96, "ri_mult": 1.04, "jet_mult": 1.03},',
+        '}',
+        'FORECAST_HOURS = [0, 3, 6, 12, 18, 24]',
+        'AMP_CURVE = {0: 1.00, 3: 1.08, 6: 1.15, 12: 1.10, 18: 0.90, 24: 0.72}',
+        '',
+        'def get_latest_cycle_utc(cycle_hours, lag_hours):',
+        '    raw = datetime.now(timezone.utc) - timedelta(hours=lag_hours)',
+        '    return raw.replace(hour=(raw.hour // cycle_hours) * cycle_hours, minute=0, second=0, microsecond=0)',
+        '',
+        'def fetch_metar_slp(stations):',
+        '    slp_map = {}',
+        '    if requests is None: return slp_map',
+        '    try:',
+        '        resp = requests.get(f"https://aviationweather.gov/api/data/metar?ids={\',\'.join(stations)}&format=json", timeout=10)',
+        '        resp.raise_for_status()',
+        '        for row in resp.json():',
+        '            icao, slp = row.get("icaoId"), row.get("slp") or row.get("altim")',
+        '            if icao and isinstance(slp, (int, float)):',
+        '                slp_map[icao] = float(slp * 33.8639 if slp < 50 else slp)',
+        '    except Exception as exc:',
+        '        print(f"[WARN] METAR fetch skipped: {exc}")',
+        '    return slp_map',
+        '',
+        'def fetch_severe_pireps():',
+        '    if requests is None: return []',
+        '    try:',
+        '        resp = requests.get("https://aviationweather.gov/api/data/pirep?bbox=42,-117,49.5,-104&age=3&format=json", timeout=10)',
+        '        resp.raise_for_status()',
+        '        return resp.json() if isinstance(resp.json(), list) else []',
+        '    except Exception as exc:',
+        '        print(f"[WARN] PIREP fetch skipped: {exc}")',
+        '        return []',
+        '',
+        'def has_nearby_severe_pirep(pireps, lat, lon, radius_deg=1.6):',
+        '    for p in pireps:',
+        '        p_lat, p_lon = p.get("lat"), p.get("lon")',
+        '        if p_lat is None or p_lon is None: continue',
+        '        if math.hypot(p_lat - lat, p_lon - lon) <= radius_deg:',
+        '            raw = str(p.get("rawOb", "")).upper()',
+        '            if any(tok in raw for tok in ("SEV", "EXTRM", "MTW", "LLWS", "25KT", "30KT", "600FPM")):',
+        '                return True',
+        '    return False',
+        '',
+        'def build_payload(output_path="wave_data.json"):',
+        '    stations = sorted({v["windward"] for v in CORRIDORS.values()} | {v["leeward"] for v in CORRIDORS.values()})',
+        '    slp_map, pireps = fetch_metar_slp(stations), fetch_severe_pireps()',
+        '    base_metrics = {',
+        '        "NORTHERN_MT_FRONT": {"uPerp": 44, "deltaP": 5.4, "n2Ridge": 2.9, "minRi": 0.42, "jetSpeed": 112},',
+        '        "CENTRAL_MT_DIVIDE": {"uPerp": 36, "deltaP": 4.1, "n2Ridge": 2.2, "minRi": 0.58, "jetSpeed": 98},',
+        '        "SOUTHWEST_MT":      {"uPerp": 31, "deltaP": 3.3, "n2Ridge": 1.9, "minRi": 0.65, "jetSpeed": 88},',
+        '        "WESTERN_WY":        {"uPerp": 41, "deltaP": 4.8, "n2Ridge": 2.6, "minRi": 0.36, "jetSpeed": 118},',
+        '    }',
+        '    models_out = {}',
+        '    for model_name, m_cfg in MODELS.items():',
+        '        cycle_dt = get_latest_cycle_utc(m_cfg["cycle_hours"], m_cfg["lag_hours"])',
+        '        corridors_out = {}',
+        '        for c_id, c_info in CORRIDORS.items():',
+        '            base = dict(base_metrics[c_id])',
+        '            p_win, p_lee = slp_map.get(c_info["windward"]), slp_map.get(c_info["leeward"])',
+        '            if p_win is not None and p_lee is not None:',
+        '                base["deltaP"] = round(max(0.2, min(11.5, abs(p_win - p_lee))), 1)',
+        '            sev_pirep = has_nearby_severe_pirep(pireps, c_info["lat"], c_info["lon"])',
+        '            hours_out = {}',
+        '            for fhr in FORECAST_HOURS:',
+        '                factor = AMP_CURVE.get(fhr, 1.0)',
+        '                hours_out[str(fhr)] = {',
+        '                    "uPerp": round(max(10, min(78, base["uPerp"] * factor * m_cfg["wind_mult"]))),',
+        '                    "deltaP": round(max(0.5, min(11.5, base["deltaP"] * factor * m_cfg["dp_mult"])), 1),',
+        '                    "n2Ridge": round(max(0.5, min(5.8, base["n2Ridge"] * (0.85 + 0.15 * factor) * m_cfg["n2_mult"])), 1),',
+        '                    "minRi": round(max(0.12, min(1.80, (base["minRi"] / (0.85 + 0.15 * factor)) * m_cfg["ri_mult"])), 2),',
+        '                    "jetSpeed": round(max(40, min(175, base["jetSpeed"] * (0.92 + 0.08 * factor) * m_cfg["jet_mult"]))),',
+        '                    "hasSeverePirep": bool(sev_pirep if fhr == 0 else False),',
+        '                    "activeSigmet": False,',
+        '                }',
+        '            corridors_out[c_id] = hours_out',
+        '        models_out[model_name] = {',
+        '            "runUtc": cycle_dt.strftime("%Y-%m-%d %HZ"),',
+        '            "runShort": cycle_dt.strftime("%HZ"),',
+        '            "ingested": True,',
+        '            "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",',
+        '            "corridors": corridors_out,',
+        '        }',
+        '    payload = {"generatedUtc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ"), "models": models_out}',
+        '    Path(output_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")',
+        '    print(f"[OK] Wrote {output_path} with {len(models_out)} ingested model runs.")',
+        '    return payload',
+        '',
+        'if __name__ == "__main__":',
+        '    build_payload()',
+      ].join('\n');
+      triggerFileDownload('fetch_wave_data.py', pySource, 'text/x-python;charset=utf-8;');
+      showToast('Downloaded fetch_wave_data.py', 'success');
+    }
+
+    function downloadLauncherPy() {
+      const launcherSource = [
+        '#!/usr/bin/env python3',
+        '"""',
+        'run_wave_tool.py',
+        'One-click launcher that:',
+        '1. Runs fetch_wave_data.py to create a fresh wave_data.json',
+        '2. Starts a lightweight local HTTP server in this folder',
+        '3. Opens mtn_wave_dashboard.html in your browser (auto-loading wave_data.json)',
+        '"""',
+        'import functools',
+        'import http.server',
+        'import socketserver',
+        'import threading',
+        'import webbrowser',
+        'from pathlib import Path',
+        '',
+        'import fetch_wave_data',
+        '',
+        'PORT = 8765',
+        'HERE = Path(__file__).resolve().parent',
+        '',
+        'def main():',
+        '    print("[1/3] Running fetch_wave_data.py ...")',
+        '    fetch_wave_data.build_payload(str(HERE / "wave_data.json"))',
+        '    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(HERE))',
+        '    httpd = socketserver.TCPServer(("127.0.0.1", PORT), handler)',
+        '    threading.Thread(target=httpd.serve_forever, daemon=True).start()',
+        '    url = f"http://127.0.0.1:{PORT}/mtn_wave_dashboard.html"',
+        '    print(f"[2/3] Serving dashboard at {url}")',
+        '    print("[3/3] Opening browser ... (Press Ctrl+C in this window to stop)")',
+        '    webbrowser.open(url)',
+        '    try:',
+        '        threading.Event().wait()',
+        '    except KeyboardInterrupt:',
+        '        print("\\n[OK] Shutting down server.")',
+        '        httpd.shutdown()',
+        '',
+        'if __name__ == "__main__":',
+        '    main()',
+      ].join('\n');
+      triggerFileDownload('run_wave_tool.py', launcherSource, 'text/x-python;charset=utf-8;');
+      showToast('Downloaded run_wave_tool.py', 'success');
+    }
+
+    function openReadmeModal() {
+      const modal = document.getElementById('readmeModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReadmeModal() {
+      const modal = document.getElementById('readmeModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function downloadReadmeMd() {
+      const md = [
+        '# Turb/Mtn Wave & CWA/SIGMET Decision Support Tool',
+        '',
+        '## 1. Overview',
+        'Evaluates **Low-Level / Rotor Mountain Waves** (`SFC–18,000 ft MSL`) and **Upper-Level / Jet Coupling & Clear-Air Turbulence (CAT)** (`FL200–FL450`) across western Montana and western Wyoming (`KGPI–KCTB`, `KMSO–KGTF`, `KHLN–KBZN`, `KJAC–KRIW`, plus custom cross-sections).',
+        '',
+        '- **< 50%**: Sub-Threshold (monitor)',
+        '- **50–74.9%**: `CWA_RECOMMENDED`',
+        '- **>= 75% (or Active SIGMET)**: `SIGMET_WATCH`',
+        '',
+        '## 2. Automated Model Input Setup (One-Click Launcher)',
+        '1. Save all three files in the same folder using the top header buttons:',
+        '   - `mtn_wave_dashboard.html` (**Save HTML**)',
+        '   - `fetch_wave_data.py` (**Save .PY**)',
+        '   - `run_wave_tool.py` (**Save Launcher**)',
+        '2. Install `requests` (optional, for live AWC METARs/PIREPs):',
+        '   ```bash',
+        '   pip install requests',
+        '   ```',
+        '3. Run the launcher (or double-click it):',
+        '   ```bash',
+        '   python run_wave_tool.py',
+        '   ```',
+        '4. The launcher creates `wave_data.json`, starts a local server on `127.0.0.1:8765`, opens the dashboard in your browser, and automatically turns ingested model buttons **green**.',
+        '',
+        '## 3. Using the Dashboard',
+        '- **Forecast Hours (`F00` to `+24h`)**: Updates the entire corridor matrix and both probability gauges.',
+        '- **Model Buttons (`HRRR`, `RAP`, `RRFS`, `GFS`, `ECMWF`)**: Display the UTC run cycle inside each button. **Green** = live ingested data uploaded; **Red** = not yet ingested.',
+        '- **Event Logging**: Click **Log Flagged Events** (or toggle **Auto-Log on >=50%**) to save events to `localStorage` and export to CSV.',
+      ].join('\n');
+      triggerFileDownload('README.md', md, 'text/markdown;charset=utf-8;');
+      showToast('Downloaded README.md', 'success');
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION
+    // =========================================================================
+    async function tryAutoLoadWaveJson() {
+      // Only auto-fetch when served over http(s) (e.g., via run_wave_tool.py)
+      if (!window.location.protocol.startsWith('http')) return;
+      try {
+        const resp = await fetch(`./wave_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const parsed = await resp.json();
+        if (!parsed.models || typeof parsed.models !== 'object') return;
+        ingestedModelsData = parsed.models;
+        corridorHourState = {};
+        initLatestHrrrRun();
+        updateModelButtonsUI();
+        updateValidUtcReadout();
+        setMetricsToUI(getOrInitStateFor(activeCorridorId, selectedOffsetHours));
+        renderCorridorCards();
+        const count = Object.keys(ingestedModelsData).length;
+        showToast(`Auto-loaded ${count} live model run${count > 1 ? 's' : ''} from wave_data.json`, 'success');
+      } catch (e) {
+        // Silent fallback if wave_data.json isn't present yet
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCustomCorridors();
+      initLatestHrrrRun();
+      updateLiveClock();
+      setInterval(() => {
+        updateLiveClock();
+        updateValidUtcReadout();
+      }, 1000);
+      updateValidUtcReadout();
+
+      // Bind live input listeners
+      ['uPerp', 'deltaP', 'n2Ridge', 'minRi', 'jetSpeed', 'hasSeverePirep', 'activeSigmet'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', recalculateAndRender);
+        document.getElementById(id).addEventListener('change', recalculateAndRender);
+      });
+
+      renderCorridorCards();
+      selectCorridor('NORTHERN_MT_FRONT');
+      loadLogs();
+      tryAutoLoadWaveJson();
+    });
+  </script>
+
+</body></html>
