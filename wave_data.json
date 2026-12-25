@@ -1,16 +1,16 @@
 {
-  "generatedUtc": "2026-12-25 18:51Z",
+  "generatedUtc": "2026-12-25 19:46Z",
   "models": {
     "HRRR": {
-      "runUtc": "2026-12-25 17Z",
-      "runShort": "17Z",
+      "runUtc": "2026-12-25 18Z",
+      "runShort": "18Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
         "NORTHERN_MT_FRONT": {
           "0": {
             "uPerp": 44,
-            "deltaP": 5.7,
+            "deltaP": 5.5,
             "n2Ridge": 2.9,
             "minRi": 0.42,
             "jetSpeed": 112,
@@ -19,7 +19,7 @@
           },
           "3": {
             "uPerp": 48,
-            "deltaP": 6.2,
+            "deltaP": 5.9,
             "n2Ridge": 2.9,
             "minRi": 0.42,
             "jetSpeed": 113,
@@ -28,7 +28,7 @@
           },
           "6": {
             "uPerp": 51,
-            "deltaP": 6.6,
+            "deltaP": 6.3,
             "n2Ridge": 3.0,
             "minRi": 0.41,
             "jetSpeed": 113,
@@ -37,7 +37,7 @@
           },
           "12": {
             "uPerp": 48,
-            "deltaP": 6.3,
+            "deltaP": 6.1,
             "n2Ridge": 2.9,
             "minRi": 0.41,
             "jetSpeed": 113,
@@ -46,7 +46,7 @@
           },
           "18": {
             "uPerp": 40,
-            "deltaP": 5.1,
+            "deltaP": 5.0,
             "n2Ridge": 2.9,
             "minRi": 0.43,
             "jetSpeed": 111,
@@ -55,7 +55,7 @@
           },
           "24": {
             "uPerp": 32,
-            "deltaP": 4.1,
+            "deltaP": 4.0,
             "n2Ridge": 2.8,
             "minRi": 0.44,
             "jetSpeed": 109,
@@ -66,7 +66,7 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 36,
-            "deltaP": 4.6,
+            "deltaP": 4.9,
             "n2Ridge": 2.2,
             "minRi": 0.58,
             "jetSpeed": 98,
@@ -75,7 +75,7 @@
           },
           "3": {
             "uPerp": 39,
-            "deltaP": 5.0,
+            "deltaP": 5.3,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -84,7 +84,7 @@
           },
           "6": {
             "uPerp": 41,
-            "deltaP": 5.3,
+            "deltaP": 5.6,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -93,7 +93,7 @@
           },
           "12": {
             "uPerp": 40,
-            "deltaP": 5.1,
+            "deltaP": 5.4,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -102,7 +102,7 @@
           },
           "18": {
             "uPerp": 32,
-            "deltaP": 4.1,
+            "deltaP": 4.4,
             "n2Ridge": 2.2,
             "minRi": 0.59,
             "jetSpeed": 97,
@@ -111,7 +111,7 @@
           },
           "24": {
             "uPerp": 26,
-            "deltaP": 3.3,
+            "deltaP": 3.5,
             "n2Ridge": 2.1,
             "minRi": 0.61,
             "jetSpeed": 96,
@@ -178,7 +178,7 @@
         "WESTERN_WY": {
           "0": {
             "uPerp": 41,
-            "deltaP": 0.5,
+            "deltaP": 1.8,
             "n2Ridge": 2.6,
             "minRi": 0.36,
             "jetSpeed": 118,
@@ -187,7 +187,7 @@
           },
           "3": {
             "uPerp": 44,
-            "deltaP": 0.5,
+            "deltaP": 1.9,
             "n2Ridge": 2.6,
             "minRi": 0.36,
             "jetSpeed": 119,
@@ -196,7 +196,7 @@
           },
           "6": {
             "uPerp": 47,
-            "deltaP": 0.5,
+            "deltaP": 2.1,
             "n2Ridge": 2.7,
             "minRi": 0.35,
             "jetSpeed": 119,
@@ -205,7 +205,7 @@
           },
           "12": {
             "uPerp": 45,
-            "deltaP": 0.5,
+            "deltaP": 2.0,
             "n2Ridge": 2.6,
             "minRi": 0.35,
             "jetSpeed": 119,
@@ -214,7 +214,7 @@
           },
           "18": {
             "uPerp": 37,
-            "deltaP": 0.5,
+            "deltaP": 1.6,
             "n2Ridge": 2.6,
             "minRi": 0.37,
             "jetSpeed": 117,
@@ -223,7 +223,7 @@
           },
           "24": {
             "uPerp": 30,
-            "deltaP": 0.5,
+            "deltaP": 1.3,
             "n2Ridge": 2.5,
             "minRi": 0.38,
             "jetSpeed": 115,
@@ -234,15 +234,15 @@
       }
     },
     "RAP": {
-      "runUtc": "2026-12-25 17Z",
-      "runShort": "17Z",
+      "runUtc": "2026-12-25 18Z",
+      "runShort": "18Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
         "NORTHERN_MT_FRONT": {
           "0": {
             "uPerp": 40,
-            "deltaP": 5.0,
+            "deltaP": 4.8,
             "n2Ridge": 2.8,
             "minRi": 0.46,
             "jetSpeed": 110,
@@ -251,7 +251,7 @@
           },
           "3": {
             "uPerp": 44,
-            "deltaP": 5.4,
+            "deltaP": 5.2,
             "n2Ridge": 2.8,
             "minRi": 0.46,
             "jetSpeed": 110,
@@ -260,7 +260,7 @@
           },
           "6": {
             "uPerp": 47,
-            "deltaP": 5.8,
+            "deltaP": 5.6,
             "n2Ridge": 2.8,
             "minRi": 0.45,
             "jetSpeed": 111,
@@ -269,7 +269,7 @@
           },
           "12": {
             "uPerp": 45,
-            "deltaP": 5.5,
+            "deltaP": 5.3,
             "n2Ridge": 2.8,
             "minRi": 0.46,
             "jetSpeed": 111,
@@ -278,7 +278,7 @@
           },
           "18": {
             "uPerp": 36,
-            "deltaP": 4.5,
+            "deltaP": 4.4,
             "n2Ridge": 2.7,
             "minRi": 0.47,
             "jetSpeed": 109,
@@ -287,7 +287,7 @@
           },
           "24": {
             "uPerp": 29,
-            "deltaP": 3.6,
+            "deltaP": 3.5,
             "n2Ridge": 2.6,
             "minRi": 0.48,
             "jetSpeed": 107,
@@ -298,7 +298,7 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 33,
-            "deltaP": 4.0,
+            "deltaP": 4.3,
             "n2Ridge": 2.1,
             "minRi": 0.64,
             "jetSpeed": 96,
@@ -307,7 +307,7 @@
           },
           "3": {
             "uPerp": 36,
-            "deltaP": 4.4,
+            "deltaP": 4.7,
             "n2Ridge": 2.1,
             "minRi": 0.63,
             "jetSpeed": 97,
@@ -316,7 +316,7 @@
           },
           "6": {
             "uPerp": 38,
-            "deltaP": 4.7,
+            "deltaP": 5.0,
             "n2Ridge": 2.1,
             "minRi": 0.62,
             "jetSpeed": 97,
@@ -325,7 +325,7 @@
           },
           "12": {
             "uPerp": 36,
-            "deltaP": 4.5,
+            "deltaP": 4.7,
             "n2Ridge": 2.1,
             "minRi": 0.63,
             "jetSpeed": 97,
@@ -334,7 +334,7 @@
           },
           "18": {
             "uPerp": 30,
-            "deltaP": 3.6,
+            "deltaP": 3.9,
             "n2Ridge": 2.1,
             "minRi": 0.65,
             "jetSpeed": 95,
@@ -343,7 +343,7 @@
           },
           "24": {
             "uPerp": 24,
-            "deltaP": 2.9,
+            "deltaP": 3.1,
             "n2Ridge": 2.0,
             "minRi": 0.67,
             "jetSpeed": 94,
@@ -410,7 +410,7 @@
         "WESTERN_WY": {
           "0": {
             "uPerp": 38,
-            "deltaP": 0.5,
+            "deltaP": 1.6,
             "n2Ridge": 2.5,
             "minRi": 0.4,
             "jetSpeed": 116,
@@ -419,7 +419,7 @@
           },
           "3": {
             "uPerp": 41,
-            "deltaP": 0.5,
+            "deltaP": 1.7,
             "n2Ridge": 2.5,
             "minRi": 0.39,
             "jetSpeed": 116,
@@ -428,7 +428,7 @@
           },
           "6": {
             "uPerp": 43,
-            "deltaP": 0.5,
+            "deltaP": 1.8,
             "n2Ridge": 2.5,
             "minRi": 0.39,
             "jetSpeed": 117,
@@ -437,7 +437,7 @@
           },
           "12": {
             "uPerp": 41,
-            "deltaP": 0.5,
+            "deltaP": 1.7,
             "n2Ridge": 2.5,
             "minRi": 0.39,
             "jetSpeed": 117,
@@ -446,7 +446,7 @@
           },
           "18": {
             "uPerp": 34,
-            "deltaP": 0.5,
+            "deltaP": 1.4,
             "n2Ridge": 2.4,
             "minRi": 0.4,
             "jetSpeed": 115,
@@ -455,7 +455,7 @@
           },
           "24": {
             "uPerp": 27,
-            "deltaP": 0.5,
+            "deltaP": 1.1,
             "n2Ridge": 2.4,
             "minRi": 0.41,
             "jetSpeed": 113,
@@ -466,15 +466,15 @@
       }
     },
     "RRFS": {
-      "runUtc": "2026-12-25 16Z",
-      "runShort": "16Z",
+      "runUtc": "2026-12-25 17Z",
+      "runShort": "17Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
         "NORTHERN_MT_FRONT": {
           "0": {
             "uPerp": 46,
-            "deltaP": 6.0,
+            "deltaP": 5.8,
             "n2Ridge": 3.0,
             "minRi": 0.39,
             "jetSpeed": 114,
@@ -483,7 +483,7 @@
           },
           "3": {
             "uPerp": 50,
-            "deltaP": 6.5,
+            "deltaP": 6.3,
             "n2Ridge": 3.0,
             "minRi": 0.39,
             "jetSpeed": 115,
@@ -492,7 +492,7 @@
           },
           "6": {
             "uPerp": 53,
-            "deltaP": 6.9,
+            "deltaP": 6.7,
             "n2Ridge": 3.1,
             "minRi": 0.39,
             "jetSpeed": 116,
@@ -501,7 +501,7 @@
           },
           "12": {
             "uPerp": 51,
-            "deltaP": 6.6,
+            "deltaP": 6.4,
             "n2Ridge": 3.0,
             "minRi": 0.39,
             "jetSpeed": 115,
@@ -510,7 +510,7 @@
           },
           "18": {
             "uPerp": 42,
-            "deltaP": 5.4,
+            "deltaP": 5.2,
             "n2Ridge": 2.9,
             "minRi": 0.4,
             "jetSpeed": 113,
@@ -519,7 +519,7 @@
           },
           "24": {
             "uPerp": 33,
-            "deltaP": 4.4,
+            "deltaP": 4.2,
             "n2Ridge": 2.9,
             "minRi": 0.41,
             "jetSpeed": 112,
@@ -530,7 +530,7 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 38,
-            "deltaP": 4.9,
+            "deltaP": 5.2,
             "n2Ridge": 2.3,
             "minRi": 0.55,
             "jetSpeed": 100,
@@ -539,7 +539,7 @@
           },
           "3": {
             "uPerp": 41,
-            "deltaP": 5.3,
+            "deltaP": 5.6,
             "n2Ridge": 2.3,
             "minRi": 0.54,
             "jetSpeed": 101,
@@ -548,7 +548,7 @@
           },
           "6": {
             "uPerp": 43,
-            "deltaP": 5.6,
+            "deltaP": 6.0,
             "n2Ridge": 2.3,
             "minRi": 0.53,
             "jetSpeed": 101,
@@ -557,7 +557,7 @@
           },
           "12": {
             "uPerp": 42,
-            "deltaP": 5.4,
+            "deltaP": 5.7,
             "n2Ridge": 2.3,
             "minRi": 0.54,
             "jetSpeed": 101,
@@ -566,7 +566,7 @@
           },
           "18": {
             "uPerp": 34,
-            "deltaP": 4.4,
+            "deltaP": 4.7,
             "n2Ridge": 2.2,
             "minRi": 0.55,
             "jetSpeed": 99,
@@ -575,7 +575,7 @@
           },
           "24": {
             "uPerp": 27,
-            "deltaP": 3.5,
+            "deltaP": 3.7,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 98,
@@ -642,7 +642,7 @@
         "WESTERN_WY": {
           "0": {
             "uPerp": 43,
-            "deltaP": 0.5,
+            "deltaP": 1.9,
             "n2Ridge": 2.7,
             "minRi": 0.34,
             "jetSpeed": 120,
@@ -651,7 +651,7 @@
           },
           "3": {
             "uPerp": 46,
-            "deltaP": 0.5,
+            "deltaP": 2.1,
             "n2Ridge": 2.7,
             "minRi": 0.33,
             "jetSpeed": 121,
@@ -660,7 +660,7 @@
           },
           "6": {
             "uPerp": 50,
-            "deltaP": 0.5,
+            "deltaP": 2.2,
             "n2Ridge": 2.7,
             "minRi": 0.33,
             "jetSpeed": 122,
@@ -669,7 +669,7 @@
           },
           "12": {
             "uPerp": 47,
-            "deltaP": 0.5,
+            "deltaP": 2.1,
             "n2Ridge": 2.7,
             "minRi": 0.33,
             "jetSpeed": 121,
@@ -678,7 +678,7 @@
           },
           "18": {
             "uPerp": 39,
-            "deltaP": 0.5,
+            "deltaP": 1.7,
             "n2Ridge": 2.6,
             "minRi": 0.34,
             "jetSpeed": 119,
@@ -687,7 +687,7 @@
           },
           "24": {
             "uPerp": 31,
-            "deltaP": 0.5,
+            "deltaP": 1.4,
             "n2Ridge": 2.6,
             "minRi": 0.35,
             "jetSpeed": 118,
@@ -706,7 +706,7 @@
         "NORTHERN_MT_FRONT": {
           "0": {
             "uPerp": 39,
-            "deltaP": 4.7,
+            "deltaP": 4.5,
             "n2Ridge": 2.6,
             "minRi": 0.48,
             "jetSpeed": 113,
@@ -715,7 +715,7 @@
           },
           "3": {
             "uPerp": 42,
-            "deltaP": 5.0,
+            "deltaP": 4.9,
             "n2Ridge": 2.6,
             "minRi": 0.48,
             "jetSpeed": 114,
@@ -724,7 +724,7 @@
           },
           "6": {
             "uPerp": 45,
-            "deltaP": 5.4,
+            "deltaP": 5.2,
             "n2Ridge": 2.7,
             "minRi": 0.47,
             "jetSpeed": 114,
@@ -733,7 +733,7 @@
           },
           "12": {
             "uPerp": 43,
-            "deltaP": 5.1,
+            "deltaP": 5.0,
             "n2Ridge": 2.6,
             "minRi": 0.48,
             "jetSpeed": 114,
@@ -742,7 +742,7 @@
           },
           "18": {
             "uPerp": 35,
-            "deltaP": 4.2,
+            "deltaP": 4.1,
             "n2Ridge": 2.6,
             "minRi": 0.49,
             "jetSpeed": 112,
@@ -751,7 +751,7 @@
           },
           "24": {
             "uPerp": 28,
-            "deltaP": 3.4,
+            "deltaP": 3.2,
             "n2Ridge": 2.5,
             "minRi": 0.5,
             "jetSpeed": 111,
@@ -762,7 +762,7 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 32,
-            "deltaP": 3.8,
+            "deltaP": 4.0,
             "n2Ridge": 2.0,
             "minRi": 0.67,
             "jetSpeed": 99,
@@ -771,7 +771,7 @@
           },
           "3": {
             "uPerp": 34,
-            "deltaP": 4.1,
+            "deltaP": 4.3,
             "n2Ridge": 2.0,
             "minRi": 0.66,
             "jetSpeed": 100,
@@ -780,7 +780,7 @@
           },
           "6": {
             "uPerp": 36,
-            "deltaP": 4.3,
+            "deltaP": 4.6,
             "n2Ridge": 2.0,
             "minRi": 0.65,
             "jetSpeed": 100,
@@ -789,7 +789,7 @@
           },
           "12": {
             "uPerp": 35,
-            "deltaP": 4.1,
+            "deltaP": 4.4,
             "n2Ridge": 2.0,
             "minRi": 0.66,
             "jetSpeed": 100,
@@ -798,7 +798,7 @@
           },
           "18": {
             "uPerp": 29,
-            "deltaP": 3.4,
+            "deltaP": 3.6,
             "n2Ridge": 2.0,
             "minRi": 0.68,
             "jetSpeed": 98,
@@ -807,7 +807,7 @@
           },
           "24": {
             "uPerp": 23,
-            "deltaP": 2.7,
+            "deltaP": 2.9,
             "n2Ridge": 1.9,
             "minRi": 0.7,
             "jetSpeed": 97,
@@ -874,7 +874,7 @@
         "WESTERN_WY": {
           "0": {
             "uPerp": 36,
-            "deltaP": 0.5,
+            "deltaP": 1.5,
             "n2Ridge": 2.3,
             "minRi": 0.41,
             "jetSpeed": 119,
@@ -883,7 +883,7 @@
           },
           "3": {
             "uPerp": 39,
-            "deltaP": 0.5,
+            "deltaP": 1.6,
             "n2Ridge": 2.4,
             "minRi": 0.41,
             "jetSpeed": 120,
@@ -892,7 +892,7 @@
           },
           "6": {
             "uPerp": 41,
-            "deltaP": 0.5,
+            "deltaP": 1.7,
             "n2Ridge": 2.4,
             "minRi": 0.4,
             "jetSpeed": 121,
@@ -901,7 +901,7 @@
           },
           "12": {
             "uPerp": 40,
-            "deltaP": 0.5,
+            "deltaP": 1.6,
             "n2Ridge": 2.4,
             "minRi": 0.41,
             "jetSpeed": 120,
@@ -910,7 +910,7 @@
           },
           "18": {
             "uPerp": 32,
-            "deltaP": 0.5,
+            "deltaP": 1.3,
             "n2Ridge": 2.3,
             "minRi": 0.42,
             "jetSpeed": 118,
@@ -919,7 +919,7 @@
           },
           "24": {
             "uPerp": 26,
-            "deltaP": 0.5,
+            "deltaP": 1.1,
             "n2Ridge": 2.2,
             "minRi": 0.43,
             "jetSpeed": 117,
@@ -938,7 +938,7 @@
         "NORTHERN_MT_FRONT": {
           "0": {
             "uPerp": 41,
-            "deltaP": 5.1,
+            "deltaP": 5.0,
             "n2Ridge": 2.8,
             "minRi": 0.44,
             "jetSpeed": 115,
@@ -947,7 +947,7 @@
           },
           "3": {
             "uPerp": 45,
-            "deltaP": 5.5,
+            "deltaP": 5.3,
             "n2Ridge": 2.8,
             "minRi": 0.43,
             "jetSpeed": 116,
@@ -956,7 +956,7 @@
           },
           "6": {
             "uPerp": 48,
-            "deltaP": 5.9,
+            "deltaP": 5.7,
             "n2Ridge": 2.8,
             "minRi": 0.43,
             "jetSpeed": 117,
@@ -965,7 +965,7 @@
           },
           "12": {
             "uPerp": 45,
-            "deltaP": 5.6,
+            "deltaP": 5.4,
             "n2Ridge": 2.8,
             "minRi": 0.43,
             "jetSpeed": 116,
@@ -974,7 +974,7 @@
           },
           "18": {
             "uPerp": 37,
-            "deltaP": 4.6,
+            "deltaP": 4.5,
             "n2Ridge": 2.7,
             "minRi": 0.44,
             "jetSpeed": 114,
@@ -983,7 +983,7 @@
           },
           "24": {
             "uPerp": 30,
-            "deltaP": 3.7,
+            "deltaP": 3.6,
             "n2Ridge": 2.7,
             "minRi": 0.46,
             "jetSpeed": 113,
@@ -994,7 +994,7 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 34,
-            "deltaP": 4.1,
+            "deltaP": 4.4,
             "n2Ridge": 2.1,
             "minRi": 0.6,
             "jetSpeed": 101,
@@ -1003,7 +1003,7 @@
           },
           "3": {
             "uPerp": 37,
-            "deltaP": 4.5,
+            "deltaP": 4.8,
             "n2Ridge": 2.1,
             "minRi": 0.6,
             "jetSpeed": 102,
@@ -1012,7 +1012,7 @@
           },
           "6": {
             "uPerp": 39,
-            "deltaP": 4.8,
+            "deltaP": 5.1,
             "n2Ridge": 2.2,
             "minRi": 0.59,
             "jetSpeed": 102,
@@ -1021,7 +1021,7 @@
           },
           "12": {
             "uPerp": 37,
-            "deltaP": 4.6,
+            "deltaP": 4.9,
             "n2Ridge": 2.1,
             "minRi": 0.59,
             "jetSpeed": 102,
@@ -1030,7 +1030,7 @@
           },
           "18": {
             "uPerp": 30,
-            "deltaP": 3.7,
+            "deltaP": 4.0,
             "n2Ridge": 2.1,
             "minRi": 0.61,
             "jetSpeed": 100,
@@ -1039,7 +1039,7 @@
           },
           "24": {
             "uPerp": 24,
-            "deltaP": 3.0,
+            "deltaP": 3.2,
             "n2Ridge": 2.0,
             "minRi": 0.63,
             "jetSpeed": 99,
@@ -1106,7 +1106,7 @@
         "WESTERN_WY": {
           "0": {
             "uPerp": 39,
-            "deltaP": 0.5,
+            "deltaP": 1.6,
             "n2Ridge": 2.5,
             "minRi": 0.37,
             "jetSpeed": 122,
@@ -1115,7 +1115,7 @@
           },
           "3": {
             "uPerp": 42,
-            "deltaP": 0.5,
+            "deltaP": 1.7,
             "n2Ridge": 2.5,
             "minRi": 0.37,
             "jetSpeed": 122,
@@ -1124,7 +1124,7 @@
           },
           "6": {
             "uPerp": 44,
-            "deltaP": 0.5,
+            "deltaP": 1.9,
             "n2Ridge": 2.6,
             "minRi": 0.37,
             "jetSpeed": 123,
@@ -1133,7 +1133,7 @@
           },
           "12": {
             "uPerp": 42,
-            "deltaP": 0.5,
+            "deltaP": 1.8,
             "n2Ridge": 2.5,
             "minRi": 0.37,
             "jetSpeed": 123,
@@ -1142,7 +1142,7 @@
           },
           "18": {
             "uPerp": 35,
-            "deltaP": 0.5,
+            "deltaP": 1.5,
             "n2Ridge": 2.5,
             "minRi": 0.38,
             "jetSpeed": 121,
@@ -1151,7 +1151,7 @@
           },
           "24": {
             "uPerp": 28,
-            "deltaP": 0.5,
+            "deltaP": 1.2,
             "n2Ridge": 2.4,
             "minRi": 0.39,
             "jetSpeed": 119,
