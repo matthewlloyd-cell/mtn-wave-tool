@@ -1,9 +1,9 @@
 {
-  "generatedUtc": "2026-12-29 04:05Z",
+  "generatedUtc": "2026-12-29 05:54Z",
   "models": {
     "HRRR": {
-      "runUtc": "2026-12-29 03Z",
-      "runShort": "03Z",
+      "runUtc": "2026-12-29 04Z",
+      "runShort": "04Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
@@ -66,16 +66,16 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 36,
-            "deltaP": 5.9,
+            "deltaP": 6.0,
             "n2Ridge": 2.2,
             "minRi": 0.58,
             "jetSpeed": 98,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
             "uPerp": 39,
-            "deltaP": 6.4,
+            "deltaP": 6.5,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -84,7 +84,7 @@
           },
           "6": {
             "uPerp": 41,
-            "deltaP": 6.8,
+            "deltaP": 6.9,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -93,7 +93,7 @@
           },
           "12": {
             "uPerp": 40,
-            "deltaP": 6.5,
+            "deltaP": 6.6,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 99,
@@ -102,7 +102,7 @@
           },
           "18": {
             "uPerp": 32,
-            "deltaP": 5.3,
+            "deltaP": 5.4,
             "n2Ridge": 2.2,
             "minRi": 0.59,
             "jetSpeed": 97,
@@ -111,7 +111,7 @@
           },
           "24": {
             "uPerp": 26,
-            "deltaP": 4.2,
+            "deltaP": 4.3,
             "n2Ridge": 2.1,
             "minRi": 0.61,
             "jetSpeed": 96,
@@ -126,7 +126,7 @@
             "n2Ridge": 1.9,
             "minRi": 0.65,
             "jetSpeed": 88,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -234,8 +234,8 @@
       }
     },
     "RAP": {
-      "runUtc": "2026-12-29 03Z",
-      "runShort": "03Z",
+      "runUtc": "2026-12-29 04Z",
+      "runShort": "04Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
@@ -298,32 +298,14 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 33,
-            "deltaP": 5.2,
+            "deltaP": 5.3,
             "n2Ridge": 2.1,
             "minRi": 0.64,
             "jetSpeed": 96,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
-            "uPerp": 36,
-            "deltaP": 5.6,
-            "n2Ridge": 2.1,
-            "minRi": 0.63,
-            "jetSpeed": 97,
-            "hasSeverePirep": false,
-            "activeSigmet": false
-          },
-          "6": {
-            "uPerp": 38,
-            "deltaP": 6.0,
-            "n2Ridge": 2.1,
-            "minRi": 0.62,
-            "jetSpeed": 97,
-            "hasSeverePirep": false,
-            "activeSigmet": false
-          },
-          "12": {
             "uPerp": 36,
             "deltaP": 5.7,
             "n2Ridge": 2.1,
@@ -332,9 +314,27 @@
             "hasSeverePirep": false,
             "activeSigmet": false
           },
+          "6": {
+            "uPerp": 38,
+            "deltaP": 6.1,
+            "n2Ridge": 2.1,
+            "minRi": 0.62,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
+          "12": {
+            "uPerp": 36,
+            "deltaP": 5.8,
+            "n2Ridge": 2.1,
+            "minRi": 0.63,
+            "jetSpeed": 97,
+            "hasSeverePirep": false,
+            "activeSigmet": false
+          },
           "18": {
             "uPerp": 30,
-            "deltaP": 4.7,
+            "deltaP": 4.8,
             "n2Ridge": 2.1,
             "minRi": 0.65,
             "jetSpeed": 95,
@@ -343,7 +343,7 @@
           },
           "24": {
             "uPerp": 24,
-            "deltaP": 3.7,
+            "deltaP": 3.8,
             "n2Ridge": 2.0,
             "minRi": 0.67,
             "jetSpeed": 94,
@@ -358,7 +358,7 @@
             "n2Ridge": 1.8,
             "minRi": 0.72,
             "jetSpeed": 86,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -466,8 +466,8 @@
       }
     },
     "RRFS": {
-      "runUtc": "2026-12-29 02Z",
-      "runShort": "02Z",
+      "runUtc": "2026-12-29 03Z",
+      "runShort": "03Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
@@ -530,16 +530,16 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 38,
-            "deltaP": 6.3,
+            "deltaP": 6.4,
             "n2Ridge": 2.3,
             "minRi": 0.55,
             "jetSpeed": 100,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
             "uPerp": 41,
-            "deltaP": 6.8,
+            "deltaP": 6.9,
             "n2Ridge": 2.3,
             "minRi": 0.54,
             "jetSpeed": 101,
@@ -548,7 +548,7 @@
           },
           "6": {
             "uPerp": 43,
-            "deltaP": 7.2,
+            "deltaP": 7.3,
             "n2Ridge": 2.3,
             "minRi": 0.53,
             "jetSpeed": 101,
@@ -557,7 +557,7 @@
           },
           "12": {
             "uPerp": 42,
-            "deltaP": 6.9,
+            "deltaP": 7.0,
             "n2Ridge": 2.3,
             "minRi": 0.54,
             "jetSpeed": 101,
@@ -566,7 +566,7 @@
           },
           "18": {
             "uPerp": 34,
-            "deltaP": 5.6,
+            "deltaP": 5.7,
             "n2Ridge": 2.2,
             "minRi": 0.55,
             "jetSpeed": 99,
@@ -575,7 +575,7 @@
           },
           "24": {
             "uPerp": 27,
-            "deltaP": 4.5,
+            "deltaP": 4.6,
             "n2Ridge": 2.2,
             "minRi": 0.57,
             "jetSpeed": 98,
@@ -590,7 +590,7 @@
             "n2Ridge": 2.0,
             "minRi": 0.61,
             "jetSpeed": 90,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -762,16 +762,16 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 32,
-            "deltaP": 4.8,
+            "deltaP": 4.9,
             "n2Ridge": 2.0,
             "minRi": 0.67,
             "jetSpeed": 99,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
             "uPerp": 34,
-            "deltaP": 5.2,
+            "deltaP": 5.3,
             "n2Ridge": 2.0,
             "minRi": 0.66,
             "jetSpeed": 100,
@@ -780,7 +780,7 @@
           },
           "6": {
             "uPerp": 36,
-            "deltaP": 5.6,
+            "deltaP": 5.7,
             "n2Ridge": 2.0,
             "minRi": 0.65,
             "jetSpeed": 100,
@@ -789,7 +789,7 @@
           },
           "12": {
             "uPerp": 35,
-            "deltaP": 5.3,
+            "deltaP": 5.4,
             "n2Ridge": 2.0,
             "minRi": 0.66,
             "jetSpeed": 100,
@@ -822,7 +822,7 @@
             "n2Ridge": 1.7,
             "minRi": 0.75,
             "jetSpeed": 89,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -994,16 +994,16 @@
         "CENTRAL_MT_DIVIDE": {
           "0": {
             "uPerp": 34,
-            "deltaP": 5.3,
+            "deltaP": 5.4,
             "n2Ridge": 2.1,
             "minRi": 0.6,
             "jetSpeed": 101,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
             "uPerp": 37,
-            "deltaP": 5.7,
+            "deltaP": 5.8,
             "n2Ridge": 2.1,
             "minRi": 0.6,
             "jetSpeed": 102,
@@ -1012,7 +1012,7 @@
           },
           "6": {
             "uPerp": 39,
-            "deltaP": 6.1,
+            "deltaP": 6.2,
             "n2Ridge": 2.2,
             "minRi": 0.59,
             "jetSpeed": 102,
@@ -1021,7 +1021,7 @@
           },
           "12": {
             "uPerp": 37,
-            "deltaP": 5.8,
+            "deltaP": 5.9,
             "n2Ridge": 2.1,
             "minRi": 0.59,
             "jetSpeed": 102,
@@ -1030,7 +1030,7 @@
           },
           "18": {
             "uPerp": 30,
-            "deltaP": 4.8,
+            "deltaP": 4.9,
             "n2Ridge": 2.1,
             "minRi": 0.61,
             "jetSpeed": 100,
@@ -1039,7 +1039,7 @@
           },
           "24": {
             "uPerp": 24,
-            "deltaP": 3.8,
+            "deltaP": 3.9,
             "n2Ridge": 2.0,
             "minRi": 0.63,
             "jetSpeed": 99,
@@ -1054,7 +1054,7 @@
             "n2Ridge": 1.8,
             "minRi": 0.68,
             "jetSpeed": 91,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
