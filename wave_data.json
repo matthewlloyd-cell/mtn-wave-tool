@@ -1,5 +1,5 @@
 {
-  "generatedUtc": "2026-12-30 02:04Z",
+  "generatedUtc": "2026-12-30 02:56Z",
   "models": {
     "HRRR": {
       "runUtc": "2026-12-30 01Z",
@@ -70,7 +70,7 @@
             "n2Ridge": 2.2,
             "minRi": 0.58,
             "jetSpeed": 98,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -126,7 +126,7 @@
             "n2Ridge": 1.9,
             "minRi": 0.65,
             "jetSpeed": 88,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -302,7 +302,7 @@
             "n2Ridge": 2.1,
             "minRi": 0.64,
             "jetSpeed": 96,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -358,7 +358,7 @@
             "n2Ridge": 1.8,
             "minRi": 0.72,
             "jetSpeed": 86,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -534,7 +534,7 @@
             "n2Ridge": 2.3,
             "minRi": 0.55,
             "jetSpeed": 100,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -590,7 +590,7 @@
             "n2Ridge": 2.0,
             "minRi": 0.61,
             "jetSpeed": 90,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -766,7 +766,7 @@
             "n2Ridge": 2.0,
             "minRi": 0.67,
             "jetSpeed": 99,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -822,7 +822,7 @@
             "n2Ridge": 1.7,
             "minRi": 0.75,
             "jetSpeed": 89,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -998,7 +998,7 @@
             "n2Ridge": 2.1,
             "minRi": 0.6,
             "jetSpeed": 101,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
@@ -1054,7 +1054,7 @@
             "n2Ridge": 1.8,
             "minRi": 0.68,
             "jetSpeed": 91,
-            "hasSeverePirep": true,
+            "hasSeverePirep": false,
             "activeSigmet": false
           },
           "3": {
