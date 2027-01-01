@@ -1,9 +1,9 @@
 {
-  "generatedUtc": "2027-01-01 16:51Z",
+  "generatedUtc": "2027-01-01 17:40Z",
   "models": {
     "HRRR": {
-      "runUtc": "2027-01-01 15Z",
-      "runShort": "15Z",
+      "runUtc": "2027-01-01 16Z",
+      "runShort": "16Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
@@ -234,8 +234,8 @@
       }
     },
     "RAP": {
-      "runUtc": "2027-01-01 15Z",
-      "runShort": "15Z",
+      "runUtc": "2027-01-01 16Z",
+      "runShort": "16Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
@@ -466,8 +466,8 @@
       }
     },
     "RRFS": {
-      "runUtc": "2027-01-01 14Z",
-      "runShort": "14Z",
+      "runUtc": "2027-01-01 15Z",
+      "runShort": "15Z",
       "ingested": true,
       "source": "fetch_wave_data.py (AWC METAR/PIREP + model profile)",
       "corridors": {
